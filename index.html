@@ -124,6 +124,7 @@ textarea.inp{height:auto;padding:12px 14px;line-height:1.5}
 .recd{text-align:center;font-weight:700;margin-top:10px;animation:rise .4s both}
 .hx{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}.hx .chip{color:var(--ink)}
 #lpl:empty{display:none}
+.chip.dlf{display:inline-flex;align-items:center;gap:4px}.chip.dlf svg{width:16px;height:16px}.chip.dlf[aria-pressed=true]{background:var(--ac);color:#fff}.chip.off{opacity:.35}
 </style>
 <div id="mini" hidden><div>
  <button id="mopen" class="row" style="padding:0;flex:1"><span class="cov" id="mcov"></span><span class="meta"><span class="t1" id="mt"></span><span class="t2" id="ma"></span></span></button>
@@ -975,33 +976,38 @@ const DT = t => t.src === 'yt' ? cleanTA(t) : { title: t.title, artist: t.artist
 const covHTML = t => `<span class="cov"${t.art ? ` style="background-image:url('${esc(t.art)}')"` : ''}>${t.art ? '' : ic('note')}</span>`;
 function rowHTML(t, i, list) {
   const cur = PL.t && (PL.t === t || PL.t.id && PL.t.id === t.id || PL.t.src === t.src && PL.t.ref === t.ref);
-  return `<div class="row${cur ? ' playing' : ''}${playable(t) ? '' : ' na'}" style="padding:4px 0"><button class="row" style="flex:1;padding:4px 0" data-l="${list}" data-i="${i}">${covHTML(t)}<span class="meta"><span class="t1">${esc(DT(t).title)}</span><span class="t2"><span class="tag">${esc(SRC[t.src] || '')}</span>${esc(DT(t).artist || '')}${t.pack ? ' · запись архива' : ''}${t.prev ? ' · отрывок 30 с' : t.dur ? ' · ' + fmt(t.dur) : ''}${t.from ? ' · ' + esc(t.from) : ''}${t.lrc ? ' · текст' : ''}${t.local ? ' · скачано' : ''}</span></span></button><button class="ib" data-m="${list}" data-i="${i}" aria-label="Действия">${ic('more')}</button></div>`;
+  return `<div class="row${cur ? ' playing' : ''}${playable(t) ? '' : ' na'}" style="padding:4px 0"><button class="row" style="flex:1;padding:4px 0" data-l="${list}" data-i="${i}">${covHTML(t)}<span class="meta"><span class="t1">${esc(DT(t).title)}</span><span class="t2"><span class="tag">${esc(SRC[t.src] || '')}</span>${esc(DT(t).artist || '')}${t.pack ? ' · запись архива' : ''}${t.prev ? ' · отрывок 30 с' : t.dur ? ' · ' + fmt(t.dur) : ''}${t.from ? ' · ' + esc(t.from) : ''}${t.lrc ? ' · текст' : ''}${t.local ? ' · скачано' : canDl(t) ? ' · можно скачать' : ''}</span></span></button><button class="ib" data-m="${list}" data-i="${i}" aria-label="Действия">${ic('more')}</button></div>`;
 }
 function renderLists() { if (!$('v-search').hidden && SRES.length) renderSres(); if (!$('v-lib').hidden) renderLib(); }
+const NODL = ['yt', 'dz']; // там скачивать нельзя никогда
+const canDl = t => !!(t.local || dlInfo(t).ok);
 function renderSrcs() {
   const all = [['all', 'Все'], ['yt', 'YouTube'], ['dz', 'Deezer'], ['audius', 'Audius'], ['jam', 'Jamendo'], ['ov', 'Openverse'], ['ia', 'Интернет-архив']];
-  $('srcs').innerHTML = all.map(([k, n]) => `<button class="chip" data-s="${k}" aria-pressed="${SSRC === k}">${n}</button>`).join('');
+  $('srcs').innerHTML = `<button class="chip dlf" data-dlf="1" aria-pressed="${!!SET.dlOnly}">${ic('dl')}Можно скачать</button>` + all.map(([k, n]) => `<button class="chip${SET.dlOnly && NODL.includes(k) ? ' off' : ''}" data-s="${k}" aria-pressed="${SSRC === k}">${n}</button>`).join('');
 }
 let SERR = [];
 function renderSres(anim) {
   const el = $('sres');
   if (!SRES.length) { el.innerHTML = `<div class="empty"><b>Ничего не нашлось</b>${SERR.length ? esc(SERR.join('. ')) : 'Попробуйте написать по-другому или выбрать другой источник.'}</div>`; return; }
-  const h = SRES[HI] || SRES[0], rest = SRES.map((t, i) => i === HI ? '' : rowHTML(t, i, 's').replace('class="row', `style="--i:${Math.min(i, 10)}" class="${anim ? 'rin ' : ''}row`)).join('');
-  el.innerHTML = `<div class="${anim ? 'hin' : ''}">${heroHTML(h)}</div>${SRES.length > 1 ? `<div class="sec${anim ? ' rin' : ''}" style="--i:0">Ещё нашлось</div>` : ''}${rest}` + (SERR.length ? `<div class="hint" style="margin-top:10px">Не ответили: ${esc(SERR.join('; '))}</div>` : '');
+  const show = SRES.map((t, i) => i).filter(i => !SET.dlOnly || canDl(SRES[i]) || SRES[i].pack); // записи архива проверяем, когда их откроют
+  if (!show.length) { el.innerHTML = `<div class="empty"><b>Скачать здесь нечего</b>Среди найденного нет песен, которые авторы разрешили скачивать. Такие чаще всего есть в Jamendo, Openverse, Audius и Интернет-архиве — попробуйте другие слова${SSRC !== 'all' ? ' или источник «Все»' : ''}.</div><div style="text-align:center"><button class="btn" data-dlf="1">Показать все песни</button></div>`; return; }
+  if (!show.includes(HI)) HI = show[pickHero(show.map(i => SRES[i]), SQ)];
+  const h = SRES[HI] || SRES[0], rest = SRES.map((t, i) => i === HI || !show.includes(i) ? '' : rowHTML(t, i, 's').replace('class="row', `style="--i:${Math.min(i, 10)}" class="${anim ? 'rin ' : ''}row`)).join('');
+  el.innerHTML = `<div class="${anim ? 'hin' : ''}">${heroHTML(h)}</div>${show.length > 1 ? `<div class="sec${anim ? ' rin' : ''}" style="--i:0">${SET.dlOnly ? 'Ещё можно скачать' : 'Ещё нашлось'}</div>` : ''}${rest}` + (SERR.length ? `<div class="hint" style="margin-top:10px">Не ответили: ${esc(SERR.join('; '))}</div>` : '');
 }
-let sTok = 0, REC = null;
+let sTok = 0, REC = null, SQ = '', LASTDL = false;
 async function doSearch(q, keepOrb) {
   q = q.trim(); if (!q) return; const tok = ++sTok; SERR = []; if (!keepOrb) REC = null;
   if (isOff()) { $('sres').innerHTML = `<div class="empty"><b>Нет интернета</b>Поиск заработает, когда появится сеть. Пока можно слушать скачанные и свои песни.</div><div style="text-align:center"><button class="btn pri" data-go="off">Открыть скачанные</button></div>`; return; }
   if (!keepOrb || ORB.ph !== 'spin') { $('sres').innerHTML = orbHTML(); orbStart(); }
   if (/^https?:\/\//i.test(q)) { SRES = await fromLink(q); HI = 0; return orbMerge(() => { renderSres(true); setTimeout(() => playList(SRES, 0), 700); }); }
-  const srcs = SSRC === 'all' ? ['yt', 'audius', 'jam', 'dz', 'ov', 'ia'] : [SSRC], got = {};
+  const srcs = SSRC === 'all' ? ['yt', 'audius', 'jam', 'dz', 'ov', 'ia'].filter(s => !SET.dlOnly || !NODL.includes(s)) : [SSRC], got = {};
   await Promise.all(srcs.map(s => S[s](q).then(a => { got[s] = a; }).catch(e => { if (SSRC !== 'all' || !/не настроен|воркер/.test(e.message)) SERR.push(SRC[s] + ': ' + e.message); got[s] = []; })));
   if (tok !== sTok) return;
   SRES = []; const mx = Math.max(0, ...srcs.map(s => got[s].length));
   for (let k = 0; k < mx; k++) for (const s of srcs) if (got[s][k]) SRES.push(got[s][k]); // вперемешку по источникам
   SRES = SRES.map(t => LIB.find(x => x.id === t.src + ':' + t.ref) || t); // уже в медиатеке — берём оттуда (избранное, текст)
-  HI = pickHero(SRES, q);
+  HI = pickHero(SRES, q); SQ = q; LASTDL = !!SET.dlOnly && SSRC === 'all';
   if (SRES.length) orbMerge(() => { if (tok === sTok) renderSres(true); }); else orbFail(() => { if (tok === sTok) renderSres(); });
   return SRES.length;
 }
@@ -1510,7 +1516,11 @@ async function publishLrc() {
   addEventListener('online', offUI); addEventListener('offline', offUI); offUI(); if (isOff()) { LF = 'dl'; show('lib'); }
   $('offb').onclick = () => { LF = 'dl'; show('lib'); };
   $('sf').onsubmit = e => { e.preventDefault(); $('q').blur(); doSearch($('q').value); };
-  $('srcs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; SSRC = b.dataset.s; renderSrcs(); if ($('q').value.trim()) doSearch($('q').value); };
+  const dlToggle = () => { SET.dlOnly = !SET.dlOnly; saveSet(); const was = SSRC; if (SET.dlOnly && NODL.includes(SSRC)) SSRC = 'all'; renderSrcs();
+    toast(SET.dlOnly ? 'Показываю только песни, которые можно скачать' : 'Показываю все песни'); const q = $('q').value.trim(); if (!q || !SQ) return;
+    if (!SET.dlOnly && LASTDL || was !== SSRC) doSearch(q); else renderSres(true); };
+  $('sres').addEventListener('click', e => { if (e.target.closest('[data-dlf]')) dlToggle(); }, true);
+  $('srcs').onclick = e => { if (e.target.closest('[data-dlf]')) { dlToggle(); return; } const b = e.target.closest('[data-s]'); if (!b) return; if (SET.dlOnly && NODL.includes(b.dataset.s)) { toast(b.textContent + ' не разрешает скачивать — выключите фильтр «Можно скачать»'); return; } SSRC = b.dataset.s; renderSrcs(); if ($('q').value.trim()) doSearch($('q').value); };
   const listClick = e => {
     const go = e.target.closest('[data-go]'); if (go) { LF = 'dl'; show('lib'); return; }
     const lp = e.target.closest('[data-lp]'); if (lp) { const L = LV.slice(); if (lp.dataset.lp === 'mix') for (let k = L.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [L[k], L[j]] = [L[j], L[k]]; } playList(L, 0); return; }
