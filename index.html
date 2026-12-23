@@ -57,10 +57,11 @@ textarea.inp{height:auto;padding:12px 14px;line-height:1.5}
 .sec{font-size:13px;font-weight:800;color:var(--dim);margin:18px 0 6px}
 </style>
 <div id="app">
+ <button id="offb" hidden>Нет интернета — играют скачанные и свои песни. Открыть</button>
  <div id="top"><h1 id="ttl">Поиск</h1><button class="ib" id="setBtn" aria-label="Настройки"></button></div>
  <main id="main">
   <section id="v-search">
-   <form id="sf" style="display:flex;gap:8px"><input class="inp" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Песня, исполнитель или ссылка"><button class="btn pri" aria-label="Найти" id="qgo"></button></form>
+   <form id="sf" style="display:flex;gap:8px"><input class="inp" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Песня, исполнитель или ссылка"><button class="ib micb" type="button" id="mic" aria-label="Узнать песню по звуку"></button><button class="btn pri" aria-label="Найти" id="qgo"></button></form>
    <div class="chips" id="srcs"></div>
    <div id="sres"><div class="empty"><b>Найдите любую песню</b>Ищу сразу в нескольких сервисах. Текст с таймкодами подтянется сам. Можно вставить ссылку на YouTube, Audius или прямую ссылку на mp3.</div></div>
   </section>
@@ -70,6 +71,7 @@ textarea.inp{height:auto;padding:12px 14px;line-height:1.5}
    </div>
    <div class="hint" style="margin:4px 0">Можно выбрать сразу песни и файлы .lrc с текстами — они найдут друг друга по имени.</div>
    <div class="chips" id="lf"></div>
+   <div id="lpl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px"></div>
    <input class="inp" id="lq" type="search" placeholder="Поиск в медиатеке" autocomplete="off">
    <div id="lres"></div>
   </section>
@@ -114,6 +116,14 @@ textarea.inp{height:auto;padding:12px 14px;line-height:1.5}
 #tabs{position:fixed}#tabs button{position:relative}
 #mini:not([hidden])>div{animation:rise .35s cubic-bezier(.2,.8,.2,1)}
 .btn,.ib,.chip,.row{transition:transform .12s}.btn:active,.chip:active{transform:scale(.96)}
+#offb{display:block;width:100%;background:var(--ac);color:#fff;font-size:14px;font-weight:600;padding:8px 16px;text-align:center}
+.micb{flex:none;width:48px;height:48px;background:var(--sf2)}
+.micb.rec{background:var(--ac);color:#fff;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px var(--acs)}}
+.na{opacity:.38}
+.recd{text-align:center;font-weight:700;margin-top:10px;animation:rise .4s both}
+.hx{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}.hx .chip{color:var(--ink)}
+#lpl:empty{display:none}
 </style>
 <div id="mini" hidden><div>
  <button id="mopen" class="row" style="padding:0;flex:1"><span class="cov" id="mcov"></span><span class="meta"><span class="t1" id="mt"></span><span class="t2" id="ma"></span></span></button>
@@ -249,8 +259,29 @@ body.full .ll{font-size:28px}
  <div class="shead"><button class="ib" id="edx" aria-label="Закрыть"></button><div class="mid" id="edt">Текст песни</div><button class="btn pri" id="edsave" style="min-height:38px">Сохранить</button></div>
  <div id="edb"></div>
 </div>
+<style>
+#gate{position:fixed;inset:0;z-index:28;background:radial-gradient(120% 70% at 50% 0%,#3a1d16 0%,var(--bg) 60%);display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
+@media (prefers-color-scheme:light){#gate{background:radial-gradient(120% 70% at 50% 0%,#ffe1d6 0%,var(--bg) 60%)}}
+.gw{width:100%;max-width:400px;text-align:center}
+.glogo{width:84px;height:84px;margin:0 auto 10px;border-radius:24px;background:var(--ac) url(icon-192.png) center/cover;box-shadow:0 14px 40px #ff5b3a55}
+.gw h1{font-size:34px;line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+.gt{color:var(--dim);margin:0 0 16px}
+.gform{display:flex;flex-direction:column;gap:8px}.gform .btn{width:100%}
+.gerr{color:var(--ac);font-size:14px;min-height:18px;margin:4px 0}
+.gacc{font-weight:700;margin:0 0 10px}
+.gbal{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:0 0 14px;color:var(--dim)}.gbal b{font-size:40px;color:var(--ink);font-weight:800;letter-spacing:-.02em}
+.gplan{display:grid;grid-template-columns:1fr auto;align-items:center;width:100%;text-align:start;background:var(--sf);border:1.5px solid var(--ln);border-radius:16px;padding:14px 16px;margin-top:10px;gap:2px 10px}
+.gplan b{font-size:18px}.gplan span{font-weight:800;font-size:18px;text-align:end}.gplan small{grid-column:1/3;color:var(--dim);font-size:13px}
+.gplan.hot{border-color:var(--ac);background:var(--acs)}.gplan.no{opacity:.6}
+.lnk{color:var(--dim);font-size:14px;margin-top:14px;text-decoration:underline}
+body.gated #mini,body.gated #tabs{visibility:hidden}
+</style>
+<div id="gate" hidden><div class="gw"><div class="glogo" aria-hidden="true"></div><h1>Leotune</h1><div id="gb"></div></div></div>
 <div id="toast" role="status"></div>
 <audio id="au" preload="auto" playsinline></audio>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script id="dsp">
 /* Leotune — умный буст громкости (AudioWorklet).
    Цепочка: выравнивание громкости → предусиление (буст) → 4 полосы (кроссовер Линквица—Райли 4-го порядка)
@@ -430,6 +461,7 @@ const I = { // иконки (24×24)
   note: 'M12 3v10.6A4 4 0 1 0 14 17V7h4V3z',
   dl: 'M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z',
   ok: 'M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L21 7.5l-1.4-1.4z',
+  mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z',
   close: 'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z',
   plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
 };
@@ -559,8 +591,9 @@ function fromName(name) { // «Исполнитель - Название.mp3»
 function fileDur(blob) { return new Promise(res => { const a = new Audio(), u = URL.createObjectURL(blob); let done = false; const fin = d => { if (done) return; done = true; URL.revokeObjectURL(u); res(isFinite(d) ? d : 0); }; a.preload = 'metadata'; a.onloadedmetadata = () => fin(a.duration); a.onerror = () => fin(0); setTimeout(() => fin(0), 8000); a.src = u; }); }
 
 /* ===== Источники музыки ===== */
-const SRC = { audius: 'Audius', ia: 'Архив', yt: 'YouTube', jam: 'Jamendo', file: 'Свой файл', url: 'Ссылка' };
-async function jfetch(u, o) { const r = await fetch(u, o); let j = null; try { j = await r.json(); } catch (e) {} if (!r.ok) throw new Error(j && j.error || ('ошибка ' + r.status)); return j; }
+const SRC = { audius: 'Audius', ia: 'Архив', yt: 'YouTube', jam: 'Jamendo', ov: 'Openverse', dz: 'Deezer', file: 'Свой файл', url: 'Ссылка' };
+async function jfetch(u, o) { if (W() && String(u).startsWith(W())) o = { ...(o || {}), headers: { ...(o && o.headers || {}), ...await authHdr() } };
+  const r = await fetch(u, o); if (r.status === 402 && typeof lpRender === 'function') setTimeout(lpRender, 0); let j = null; try { j = await r.json(); } catch (e) {} if (!r.ok) throw new Error(j && j.error || ('ошибка ' + r.status)); return j; }
 async function wsearch(src, q) { if (!W()) throw new Error('не указан адрес воркера (Настройки)'); const j = await jfetch(W() + '/msearch?src=' + src + '&q=' + encodeURIComponent(q)); return j.items || []; }
 const S = {
   async audius(q) {
@@ -575,6 +608,13 @@ const S = {
     return ((j.response || {}).docs || []).map(d => ({ src: 'ia', ref: d.identifier, title: [].concat(d.title || d.identifier)[0], artist: [].concat(d.creator || '')[0], dur: 0, art: 'https://archive.org/services/img/' + encodeURIComponent(d.identifier), pack: 1 }));
   },
   async yt(q) { return (await wsearch('yt', q)).map(x => ({ src: 'yt', ref: x.id, title: x.title, artist: x.artist, dur: x.dur, art: x.art })); },
+  async ov(q) { // Openverse: открытая музыка со всего интернета, у каждой записи — свободная лицензия
+    let a; try { const j = await jfetch('https://api.openverse.org/v1/audio/?category=music&page_size=15&q=' + encodeURIComponent(q));
+      a = (j.results || []).filter(x => x.url).map(x => ({ id: x.id, title: x.title, artist: x.creator || '', dur: (+x.duration || 0) / 1000, art: x.thumbnail || '', url: x.url, lic: x.license_url || '', from: x.source || x.provider || '' })); }
+    catch (e) { a = await wsearch('ov', q); }
+    return a.map(x => ({ src: 'ov', ref: x.id, url: x.url, title: x.title, artist: x.artist, dur: x.dur, art: x.art, dl: x.url, lic: x.lic, from: x.from }));
+  },
+  async dz(q) { return (await wsearch('dz', q)).map(x => ({ src: 'dz', ref: x.id, url: x.url, title: x.title, artist: x.artist, album: x.album, dur: x.dur, full: x.full, art: x.art, link: x.link, prev: true })); },
   async jam(q) { return (await wsearch('jam', q)).map(x => ({ src: 'jam', ref: x.id, url: x.url, title: x.title, artist: x.artist, album: x.album, dur: x.dur, art: x.art, dl: x.dl || '', lic: x.lic || '' })); },
 };
 async function iaTracks(item) { // треки внутри записи Интернет-архива
@@ -772,8 +812,15 @@ function stopAll() {
   if (PL.blobUrl) { URL.revokeObjectURL(PL.blobUrl); PL.blobUrl = ''; }
 }
 async function playList(q, i) { PL.q = q.slice(); PL.i = i; await load(PL.q[i], true); }
+const isOff = () => navigator.onLine === false;
+const playable = t => !isOff() || t.src === 'file' || t.local; // что можно включить без интернета
 async function load(t, auto) {
-  ensureAudio(); stopAll(); PL.t = t; PL.tried = 0; PL.noBoost = ''; LY.key = null;
+  if (!subOk()) { lpRender(); return; } // без входа и подписки музыка не играет
+  if (!playable(t)) { // без сети: пропускаем то, что не скачано
+    const k = PL.q.findIndex((x, j) => j > PL.i && playable(x)); toast('Нет интернета — эта песня не скачана');
+    if (k > 0) { PL.i = k; return load(PL.q[k], auto); } return;
+  }
+  ensureAudio(); stopAll(); PL.t = t; PL.tried = 0; PL.noBoost = ''; LY.key = null; PL.auto = false;
   if (t.src === 'ia' && t.pack) { const list = await iaTracks(t).catch(e => { toast('Архив: ' + e.message); return []; }); if (!list.length) return toast('В этой записи нет mp3');
     PL.q.splice(PL.i, 1, ...list); return load(PL.q[PL.i], auto); }
   uiTrack(); openPlayerIfFirst();
@@ -806,13 +853,14 @@ for (const a of [au, au2]) {
   a.addEventListener('ended', () => { if (a === EL) next(true); });
   a.addEventListener('play', uiPlay); a.addEventListener('pause', uiPlay);
   a.addEventListener('loadedmetadata', () => { if (a === EL && PL.t && isFinite(a.duration)) { PL.t.dur = a.duration; $('td').textContent = fmt(a.duration); if (PL.t.inLib) DB.put(PL.t).catch(() => {}); } });
-  a.addEventListener('timeupdate', () => { if (a === EL) tickMini(); });
+  a.addEventListener('timeupdate', () => { if (a !== EL) return; tickMini(); if (!PL.auto && a.currentTime > 30 && PL.t) { PL.auto = true; autoSave(PL.t); } });
 }
 function next(auto) {
   if (!PL.q.length) return;
   if (auto && SET.rep === 2) { E.seek(0); E.play(); return; }
   let i = SET.shuffle && PL.q.length > 2 ? (PL.i + 1 + Math.floor(Math.random() * (PL.q.length - 1))) % PL.q.length : PL.i + 1;
   if (i >= PL.q.length) { if (SET.rep === 1 || !auto) i = 0; else { uiPlay(); return; } }
+  if (isOff()) { let k = i, n = 0; while (n++ < PL.q.length && !playable(PL.q[k])) k = (k + 1) % PL.q.length; if (!playable(PL.q[k])) { toast('Без интернета в очереди нечего играть'); uiPlay(); return; } i = k; }
   PL.i = i; load(PL.q[i], true);
 }
 function prev() { if (E.time() > 3 || PL.q.length < 2) { E.seek(0); return; } PL.i = (PL.i - 1 + PL.q.length) % PL.q.length; load(PL.q[PL.i], true); }
@@ -913,25 +961,25 @@ let HI = 0;
 function pickHero(list, q) {
   const qt = norm(q); let best = 0, bs = -1e9;
   list.slice(0, 12).forEach((t, i) => { const tt = norm(t.title + ' ' + t.artist); let s = qt.filter(w => tt.includes(w)).length / Math.max(1, qt.length) * 10;
-    if (t.pack) s -= 3; if (t.dur) s += .5; if (/official|audio|topic/i.test(t.title + ' ' + t.artist)) s += .8; s -= i * .15; if (s > bs) { bs = s; best = i; } });
+    if (t.pack) s -= 3; if (t.prev) s -= 1.5; if (t.dur) s += .5; if (/official|audio|topic/i.test(t.title + ' ' + t.artist)) s += .8; s -= i * .15; if (s > bs) { bs = s; best = i; } });
   return best;
 }
 function heroHTML(t) {
   const cur = PL.t && (PL.t === t || PL.t.id && PL.t.id === t.id);
-  return `<div class="hero"><button class="disc${cur && !E.paused() ? ' spin' : ''}" data-hp="1" aria-label="Играть"${t.art ? ` style="background-image:url('${esc(t.art)}')"` : ''}>${t.art ? '' : ic('note')}<span class="dplay">${ic(cur && !E.paused() ? 'pause' : 'play')}</span></button>
+  return `${REC ? `<div class="recd">Узнал: «${esc(REC.title)}» — ${esc(REC.artist)}${REC.timecode ? ` <span class="hint">· играло с ${esc(REC.timecode)}</span>` : ''}</div>` : ''}<div class="hero"><button class="disc${cur && !E.paused() ? ' spin' : ''}" data-hp="1" aria-label="Играть"${t.art ? ` style="background-image:url('${esc(t.art)}')"` : ''}>${t.art ? '' : ic('note')}<span class="dplay">${ic(cur && !E.paused() ? 'pause' : 'play')}</span></button>
     <div class="ht">${esc(DT(t).title)}</div><div class="ha">${esc(DT(t).artist || '')}</div>
-    <div class="hp"><span class="tag">${esc(SRC[t.src] || '')}</span>${t.pack ? 'запись архива' : t.dur ? fmt(t.dur) : ''}${t.lrc ? ' · есть текст' : ''}</div>
-    <div class="hb"><button class="btn pri" data-hp="1">${ic(cur && !E.paused() ? 'pause' : 'play')}${cur && !E.paused() ? 'Пауза' : 'Слушать'}</button><button class="ib hfav${t.fav ? ' on' : ''}" data-hf="1" aria-label="${t.fav ? 'Убрать из избранного' : 'В избранное'}">${ic(t.fav ? 'heart' : 'heartO')}</button><button class="ib" data-hn="1" aria-label="Играть следующей">${ic('plus')}</button>${t.src === 'file' ? '' : `<button class="ib hdl${t.local ? ' on' : dlInfo(t).ok ? '' : ' no'}" data-hd="1" aria-label="${t.local ? 'Скачано' : 'Скачать в медиатеку'}">${ic(t.local ? 'ok' : 'dl')}</button>`}<button class="ib" data-m="s" data-i="${HI}" aria-label="Ещё">${ic('more')}</button></div></div>`;
+    <div class="hp"><span class="tag">${esc(SRC[t.src] || '')}</span>${t.pack ? 'запись архива' : t.prev ? 'отрывок 30 с из ' + fmt(t.full) : t.dur ? fmt(t.dur) : ''}${t.lrc ? ' · есть текст' : ''}</div>
+    <div class="hb"><button class="btn pri" data-hp="1">${ic(cur && !E.paused() ? 'pause' : 'play')}${cur && !E.paused() ? 'Пауза' : 'Слушать'}</button><button class="ib hfav${t.fav ? ' on' : ''}" data-hf="1" aria-label="${t.fav ? 'Убрать из избранного' : 'В избранное'}">${ic(t.fav ? 'heart' : 'heartO')}</button><button class="ib" data-hn="1" aria-label="Играть следующей">${ic('plus')}</button>${t.src === 'file' ? '' : `<button class="ib hdl${t.local ? ' on' : dlInfo(t).ok ? '' : ' no'}" data-hd="1" aria-label="${t.local ? 'Скачано' : 'Скачать в медиатеку'}">${ic(t.local ? 'ok' : 'dl')}</button>`}<button class="ib" data-m="s" data-i="${HI}" aria-label="Ещё">${ic('more')}</button></div><div class="hx">${t.prev || t.src !== 'yt' && W() ? `<button class="chip" data-hfull="1">${t.prev ? 'Слушать полностью' : 'Найти на YouTube'}</button>` : ''}<button class="chip" data-hwhere="1">Где ещё послушать</button></div></div>`;
 }
 const DT = t => t.src === 'yt' ? cleanTA(t) : { title: t.title, artist: t.artist }; // для YouTube убираем «(Official Video)» и делим «Исполнитель - Песня»
 const covHTML = t => `<span class="cov"${t.art ? ` style="background-image:url('${esc(t.art)}')"` : ''}>${t.art ? '' : ic('note')}</span>`;
 function rowHTML(t, i, list) {
   const cur = PL.t && (PL.t === t || PL.t.id && PL.t.id === t.id || PL.t.src === t.src && PL.t.ref === t.ref);
-  return `<div class="row${cur ? ' playing' : ''}" style="padding:4px 0"><button class="row" style="flex:1;padding:4px 0" data-l="${list}" data-i="${i}">${covHTML(t)}<span class="meta"><span class="t1">${esc(DT(t).title)}</span><span class="t2"><span class="tag">${esc(SRC[t.src] || '')}</span>${esc(DT(t).artist || '')}${t.pack ? ' · запись архива' : ''}${t.dur ? ' · ' + fmt(t.dur) : ''}${t.lrc ? ' · текст' : ''}${t.local ? ' · скачано' : ''}</span></span></button><button class="ib" data-m="${list}" data-i="${i}" aria-label="Действия">${ic('more')}</button></div>`;
+  return `<div class="row${cur ? ' playing' : ''}${playable(t) ? '' : ' na'}" style="padding:4px 0"><button class="row" style="flex:1;padding:4px 0" data-l="${list}" data-i="${i}">${covHTML(t)}<span class="meta"><span class="t1">${esc(DT(t).title)}</span><span class="t2"><span class="tag">${esc(SRC[t.src] || '')}</span>${esc(DT(t).artist || '')}${t.pack ? ' · запись архива' : ''}${t.prev ? ' · отрывок 30 с' : t.dur ? ' · ' + fmt(t.dur) : ''}${t.from ? ' · ' + esc(t.from) : ''}${t.lrc ? ' · текст' : ''}${t.local ? ' · скачано' : ''}</span></span></button><button class="ib" data-m="${list}" data-i="${i}" aria-label="Действия">${ic('more')}</button></div>`;
 }
 function renderLists() { if (!$('v-search').hidden && SRES.length) renderSres(); if (!$('v-lib').hidden) renderLib(); }
 function renderSrcs() {
-  const all = [['all', 'Все'], ['audius', 'Audius'], ['ia', 'Интернет-архив'], ['yt', 'YouTube'], ['jam', 'Jamendo']];
+  const all = [['all', 'Все'], ['yt', 'YouTube'], ['dz', 'Deezer'], ['audius', 'Audius'], ['jam', 'Jamendo'], ['ov', 'Openverse'], ['ia', 'Интернет-архив']];
   $('srcs').innerHTML = all.map(([k, n]) => `<button class="chip" data-s="${k}" aria-pressed="${SSRC === k}">${n}</button>`).join('');
 }
 let SERR = [];
@@ -941,12 +989,13 @@ function renderSres(anim) {
   const h = SRES[HI] || SRES[0], rest = SRES.map((t, i) => i === HI ? '' : rowHTML(t, i, 's').replace('class="row', `style="--i:${Math.min(i, 10)}" class="${anim ? 'rin ' : ''}row`)).join('');
   el.innerHTML = `<div class="${anim ? 'hin' : ''}">${heroHTML(h)}</div>${SRES.length > 1 ? `<div class="sec${anim ? ' rin' : ''}" style="--i:0">Ещё нашлось</div>` : ''}${rest}` + (SERR.length ? `<div class="hint" style="margin-top:10px">Не ответили: ${esc(SERR.join('; '))}</div>` : '');
 }
-let sTok = 0;
-async function doSearch(q) {
-  q = q.trim(); if (!q) return; const tok = ++sTok; SERR = [];
-  $('sres').innerHTML = orbHTML(); orbStart();
+let sTok = 0, REC = null;
+async function doSearch(q, keepOrb) {
+  q = q.trim(); if (!q) return; const tok = ++sTok; SERR = []; if (!keepOrb) REC = null;
+  if (isOff()) { $('sres').innerHTML = `<div class="empty"><b>Нет интернета</b>Поиск заработает, когда появится сеть. Пока можно слушать скачанные и свои песни.</div><div style="text-align:center"><button class="btn pri" data-go="off">Открыть скачанные</button></div>`; return; }
+  if (!keepOrb || ORB.ph !== 'spin') { $('sres').innerHTML = orbHTML(); orbStart(); }
   if (/^https?:\/\//i.test(q)) { SRES = await fromLink(q); HI = 0; return orbMerge(() => { renderSres(true); setTimeout(() => playList(SRES, 0), 700); }); }
-  const srcs = SSRC === 'all' ? ['audius', 'yt', 'jam', 'ia'] : [SSRC], got = {};
+  const srcs = SSRC === 'all' ? ['yt', 'audius', 'jam', 'dz', 'ov', 'ia'] : [SSRC], got = {};
   await Promise.all(srcs.map(s => S[s](q).then(a => { got[s] = a; }).catch(e => { if (SSRC !== 'all' || !/не настроен|воркер/.test(e.message)) SERR.push(SRC[s] + ': ' + e.message); got[s] = []; })));
   if (tok !== sTok) return;
   SRES = []; const mx = Math.max(0, ...srcs.map(s => got[s].length));
@@ -954,16 +1003,18 @@ async function doSearch(q) {
   SRES = SRES.map(t => LIB.find(x => x.id === t.src + ':' + t.ref) || t); // уже в медиатеке — берём оттуда (избранное, текст)
   HI = pickHero(SRES, q);
   if (SRES.length) orbMerge(() => { if (tok === sTok) renderSres(true); }); else orbFail(() => { if (tok === sTok) renderSres(); });
+  return SRES.length;
 }
 async function loadLib() { try { LIB = (await DB.all()).sort((a, b) => (b.added || 0) - (a.added || 0)); } catch (e) { LIB = []; } }
 function libView() {
   const q = norm($('lq').value).join(' ');
-  return LIB.filter(t => (LF === 'all' || LF === 'fav' && t.fav || LF === 'file' && t.src === 'file' || LF === 'dl' && t.local || LF === 'lyr' && t.lrc) && (!q || norm(t.title + ' ' + t.artist + ' ' + (t.album || '')).join(' ').includes(q)));
+  return LIB.filter(t => (LF === 'all' || LF === 'fav' && t.fav || LF === 'file' && t.src === 'file' || LF === 'dl' && (t.local || t.src === 'file') || LF === 'lyr' && t.lrc) && (!q || norm(t.title + ' ' + t.artist + ' ' + (t.album || '')).join(' ').includes(q)));
 }
 let LV = [];
 function renderLib(anim) {
-  $('lf').innerHTML = [['all', 'Все'], ['fav', 'Избранное'], ['dl', 'Скачанные'], ['file', 'Свои файлы'], ['lyr', 'С текстом']].map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${LF === k}">${n}</button>`).join('');
+  $('lf').innerHTML = [['all', 'Все'], ['fav', 'Избранное'], ['dl', 'Без интернета'], ['file', 'Свои файлы'], ['lyr', 'С текстом']].map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${LF === k}">${n}</button>`).join('');
   LV = libView();
+  $('lpl').innerHTML = LF === 'dl' && LV.length ? `<button class="btn pri" data-lp="all">${ic('play')}Играть всё</button><button class="btn" data-lp="mix">${ic('shuffle')}Перемешать</button><span class="hint">${LV.length} ${plural(LV.length, 'песня', 'песни', 'песен')}, играют без интернета</span>` : '';
   $('lres').innerHTML = LV.length ? LV.map((t, i) => anim ? rowHTML(t, i, 'l').replace('class="row', `style="--i:${Math.min(i, 10)}" class="rin row`) : rowHTML(t, i, 'l')).join('') : `<div class="empty"><b>${LIB.length ? 'Ничего не нашлось' : 'Пока пусто'}</b>${LIB.length ? '' : 'Добавьте свои песни кнопкой выше или нажмите ♥ у песни из поиска.'}</div>`;
 }
 async function addFiles(files) {
@@ -986,13 +1037,14 @@ async function addFiles(files) {
 async function autoLyrics(t) { try { const a = await findLyrics(t); const x = a[0]; if (x && x.syncedLyrics) { t.lrc = x.syncedLyrics; t.lsrc = 'lrclib'; t.lid = x.id; await DB.put(t); renderLib(); } } catch (e) {} }
 async function toLib(t, fav) {
   if (!t.id) t.id = t.src + ':' + t.ref; if (!t.inLib) { t.inLib = true; t.added = Date.now(); }
-  if (fav != null) t.fav = fav;
+  if (fav != null) { t.fav = fav; if (fav) setTimeout(() => autoSave(t), 500); }
   if (PL.t === t && LY.lines && !t.lrc && LY.synced) { t.lrc = toLRC(LY.lines); t.lsrc = LY.src; }
   await DB.put(t); await loadLib(); renderLists();
 }
 function trackMenu(t, list, i) {
   const acts = [['play', 'Играть'], ['nextq', 'Играть следующей'], [t.inLib ? 'unlib' : 'lib', t.inLib ? 'Убрать из медиатеки' : 'В медиатеку'], ...(t.src === 'file' ? [] : t.local ? [['undl', 'Удалить скачанный файл']] : [['dl', dlInfo(t).ok ? 'Скачать в медиатеку' : 'Скачать — недоступно']]), ['fav', t.fav ? 'Убрать из избранного' : 'В избранное'], ['lyr', 'Текст песни'], ['info', 'Что умеет буст']];
-  if (t.src === 'yt') acts.push(['open', 'Открыть на YouTube']);
+  if (t.src === 'yt') acts.push(['open', 'Открыть на YouTube']); else if (W()) acts.splice(2, 0, ['full', t.prev ? 'Слушать полностью (YouTube)' : 'Найти на YouTube']);
+  acts.push(['where', 'Где ещё послушать']);
   dialog(t.title, `${t.lic ? `<div class="hint" style="margin-bottom:4px">Лицензия: ${/^https?:/.test(t.lic) ? `<a href="${esc(t.lic)}" target="_blank" rel="noopener" style="color:var(--ac)">${esc(licName(t.lic))}</a>` : esc(t.lic)}</div>` : ''}<div class="menu">${acts.map(([k, n]) => `<button class="row" data-a="${k}">${n}</button>`).join('')}</div>`, async a => {
     if (a === 'play') playList(list, i);
     else if (a === 'nextq') { PL.q.splice(PL.i + 1, 0, t); toast('Будет следующей'); }
@@ -1003,18 +1055,24 @@ function trackMenu(t, list, i) {
     else if (a === 'fav') { await toLib(t, !t.fav); uiTrack(); toast(t.fav ? 'В избранном' : 'Убрано из избранного'); }
     else if (a === 'lyr') { if (PL.t !== t) await playList(list, i); openEditor(); }
     else if (a === 'info') boostOpen();
+    else if (a === 'full') fullVersion(t);
+    else if (a === 'where') { setTimeout(() => whereElse(t), 30); return true; }
     else if (a === 'open') { const x = document.createElement('a'); x.href = 'https://www.youtube.com/watch?v=' + t.ref; x.target = '_blank'; x.rel = 'noopener'; x.click(); }
     return true;
   });
 }
 function renderSet() {
-  $('v-set').innerHTML = `
+  $('v-set').innerHTML = accHTML() + `
   <div class="sec">Воркер Cloudflare</div>
   <input class="inp" id="swk" value="${esc(SET.worker)}" placeholder="https://…workers.dev" autocomplete="off">
   <div class="hint" style="margin-top:6px">Через него работают поиск по YouTube и Jamendo, распознавание слов для авто-синхронизации и песни с сайтов, которые не отдают звук напрямую. Ключи хранятся только в секретах воркера.</div>
   <button class="btn" id="schk" style="margin-top:10px">Проверить подключения</button><div id="schr" class="hint" style="margin-top:8px"></div>
   <div class="sec">Язык песен для распознавания</div>
   <div class="seg" id="slang">${[['', 'Авто'], ['ru', 'Русский'], ['en', 'English']].map(([k, n]) => `<button data-g="${k}" aria-pressed="${SET.lang === k}">${n}</button>`).join('')}</div>
+  <div class="sec">Без интернета</div>
+  <button class="sw" id="sautodl" role="switch" aria-checked="${!!SET.autodl}"><span class="meta"><span class="t1">Сохранять для офлайна само</span><span class="t2" style="white-space:normal">Песни, которые автор разрешил скачивать, сохраняются, когда вы их слушаете дольше 30 с или ставите ♥</span></span><span class="tg"></span></button>
+  <div class="hint" style="margin:6px 0">Сколько места можно занять:</div>
+  <div class="seg" id="slim">${[[500, '500 МБ'], [1024, '1 ГБ'], [2048, '2 ГБ'], [5120, '5 ГБ']].map(([k, n]) => `<button data-lim="${k}" aria-pressed="${(SET.dlLimit || 1024) === k}">${n}</button>`).join('')}</div>
   <div class="sec">Медиатека</div>
   <div class="hint">Песен: ${LIB.length}, своих файлов: ${LIB.filter(t => t.src === 'file').length}, скачанных: ${LIB.filter(t => t.local).length} (${((m => m.toFixed(m < 10 ? 1 : 0))(LIB.filter(t => t.local).reduce((a, t) => a + (t.size || 0), 0) / 1048576))} МБ). Всё хранится только в этом браузере.</div>
   <button class="btn" id="sexp" style="margin-top:10px">Скопировать все тексты (LRC)</button>
@@ -1026,7 +1084,7 @@ async function checkAll() {
   try { await lrclib('search?q=hello'); out.push('LRCLIB (тексты): работает'); } catch (e) { out.push('LRCLIB: ' + e.message); }
   try { await jfetch('https://archive.org/advancedsearch.php?q=test&fl[]=identifier&rows=1&output=json'); out.push('Интернет-архив: работает'); } catch (e) { out.push('Интернет-архив: ' + e.message); }
   try { await jfetch('https://api.audius.co/v1/tracks/search?app_name=Leotune&query=test'); out.push('Audius напрямую: работает'); } catch (e) { out.push('Audius напрямую: ' + e.message + ' (пойдёт через воркер)'); }
-  try { const j = await jfetch(W() + '/msearch?src=ping'); out.push('Воркер: на связи', 'YouTube: ' + (j.yt ? 'настроен' : 'нет секрета YT_KEY'), 'Jamendo: ' + (j.jam ? 'настроен' : 'нет секрета JAMENDO_ID'), 'Распознавание слов: ' + (j.ai ? 'настроено' : 'нет привязки Workers AI «AI»')); }
+  try { const j = await jfetch(W() + '/msearch?src=ping'); out.push('Воркер: на связи', 'YouTube: ' + (j.yt ? 'настроен' : 'нет секрета YT_KEY'), 'Jamendo: ' + (j.jam ? 'настроен' : 'нет секрета JAMENDO_ID'), 'Распознавание слов: ' + (j.ai ? 'настроено' : 'нет привязки Workers AI «AI»'), 'Узнавание по звуку: ' + (j.audd ? 'настроено' : 'нет секрета AUDD_TOKEN — буду узнавать по словам')); }
   catch (e) { out.push('Воркер: ' + (/404|POST only|405/.test(e.message) ? 'старая версия — вставьте новый код' : e.message)); }
   r.innerHTML = out.map(esc).join('<br>');
 }
@@ -1094,6 +1152,8 @@ function dlInfo(t) {
   if (t.src === 'url') return { ok: false, why: 'Про эту ссылку неизвестно, разрешил ли автор скачивание' };
   if (t.pack) return { ok: false, why: 'Откройте запись архива — скачать можно отдельные треки' };
   if (t.src === 'jam') return t.dl ? { ok: true, url: t.dl } : { ok: false, why: 'Автор не разрешил скачивать этот трек на Jamendo' };
+  if (t.src === 'ov') return t.dl ? { ok: true, url: t.dl } : { ok: false, why: 'У записи нет файла для скачивания' };
+  if (t.src === 'dz') return { ok: false, why: 'Deezer даёт только послушать отрывок — полная песня есть на площадках («Где ещё послушать»)' };
   if (t.src === 'audius') return t.dl ? { ok: true, url: streamUrl(t) } : { ok: false, why: 'Автор не разрешил скачивать этот трек на Audius' };
   if (t.src === 'ia') return t.dl ? { ok: true, url: streamUrl(t) } : { ok: false, why: 'У этой записи архива нет свободной лицензии — только слушать' };
   return { ok: false, why: 'Скачивание недоступно' };
@@ -1108,25 +1168,92 @@ async function fetchBlob(url, onp) {
   return new Blob(parts, { type });
 }
 const DLING = new Set();
-async function downloadTrack(t) {
+async function downloadTrack(t, quiet) {
   const d = dlInfo(t); if (!d.ok) return toast(d.why, 3500);
   const key = t.src + ':' + t.ref; if (DLING.has(key)) return toast('Уже скачиваю'); DLING.add(key);
   try {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // чтобы браузер не стёр скачанное
-    toast('Скачиваю «' + t.title + '»…', 60000);
-    const blob = await fetchBlob(d.url, p => toast('Скачиваю «' + t.title + '»… ' + p + '%', 60000));
+    if (!quiet) toast('Скачиваю «' + t.title + '»…', 60000);
+    const blob = await fetchBlob(d.url, p => quiet || toast('Скачиваю «' + t.title + '»… ' + p + '%', 60000));
     if (blob.size < 20000) throw new Error('файл слишком маленький — похоже, это не песня');
     if (!t.id) t.id = key;
     if (t.art && !/^data:/.test(t.art)) try { const r = await fetch(t.art); if (r.ok) { const a = await picToData(await r.blob(), 500); if (a) t.art = a; } } catch (e) {} // обложка тоже офлайн
     if (!t.lrc) { if (PL.t === t && LY.synced && LY.lines) { t.lrc = toLRC(LY.lines); t.lsrc = LY.src; }
       else try { const x = (await findLyrics(t))[0]; if (x && x.syncedLyrics) { t.lrc = x.syncedLyrics; t.lsrc = 'lrclib'; t.lid = x.id; } else if (x && x.plainLyrics && !t.plain) { t.plain = x.plainLyrics; t.lsrc = 'lrclib'; } } catch (e) {} }
     await DB.putBlob(t.id, blob); t.local = true; t.size = blob.size; await toLib(t);
-    toast('Скачано: «' + t.title + '», ' + (blob.size / 1048576).toFixed(1) + ' МБ. Играет и без интернета', 3500);
+    toast(quiet ? 'Сохранено для офлайна: «' + t.title + '»' : 'Скачано: «' + t.title + '», ' + (blob.size / 1048576).toFixed(1) + ' МБ. Играет и без интернета', 3500);
     uiTrack(); refreshHero();
     const h = document.querySelector('.hdl'); if (h && !RM()) h.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 380 });
-  } catch (e) { toast('Не скачалось: ' + e.message, 4000); } finally { DLING.delete(key); }
+  } catch (e) { if (!quiet) toast('Не скачалось: ' + e.message, 4000); } finally { DLING.delete(key); }
 }
 async function undownload(t) { await DB.delBlob(t.id); t.local = false; delete t.size; await DB.put(t); await loadLib(); renderLists(); uiTrack(); refreshHero(); toast('Файл удалён, песня осталась в медиатеке'); }
+
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
+/* ===== Офлайн: баннер, автосохранение ===== */
+function offUI() {
+  const off = isOff(), b = $('offb'); b.hidden = !off;
+  document.body.classList.toggle('offline', off); renderLists();
+}
+function usedMB() { return LIB.filter(t => t.local).reduce((a, t) => a + (t.size || 0), 0) / 1048576; }
+let limWarned = false;
+async function autoSave(t) {
+  if (!SET.autodl || t.local || t.src === 'file' || !dlInfo(t).ok || isOff()) return;
+  if (usedMB() > (SET.dlLimit || 1024)) { if (!limWarned) { limWarned = true; toast('Место для офлайна заполнено — освободите его в медиатеке'); } return; }
+  downloadTrack(t, true);
+}
+/* ===== Полная версия и другие площадки ===== */
+async function fullVersion(t) {
+  const d = cleanTA(t), q = (d.artist ? d.artist + ' ' : '') + d.title;
+  toast('Ищу полную версию на YouTube…');
+  try { const a = await S.yt(q); if (!a.length) return toast('На YouTube не нашлось'); const i = PL.q.indexOf(t); if (i >= 0) { PL.q.splice(i + 1, 0, a[0]); PL.i = i + 1; load(a[0], true); } else playList([a[0]], 0); }
+  catch (e) { toast('YouTube: ' + e.message, 3500); }
+}
+function whereElse(t) {
+  const d = cleanTA(t), raw = (d.artist ? d.artist + ' ' : '') + d.title, q = encodeURIComponent(raw);
+  const L = [['Яндекс Музыка', 'https://music.yandex.ru/search?text=' + q], ['VK Музыка', 'https://vk.com/audio?q=' + q], ['Spotify', 'https://open.spotify.com/search/' + q], ['Apple Music', 'https://music.apple.com/search?term=' + q],
+    ['YouTube Music', 'https://music.youtube.com/search?q=' + q], ['Звук', 'https://zvuk.com/search?query=' + q], ['Deezer', t.link || 'https://www.deezer.com/search/' + q], ['SoundCloud', 'https://soundcloud.com/search?q=' + q]];
+  dialog('Где ещё послушать', `<p class="hint" style="margin:2px 0 8px">Откроется поиск «${esc(raw)}» на площадке — там песню можно слушать полностью по их правилам.</p><div class="menu">${L.map(([n, u]) => `<a class="row" href="${esc(u)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(n)}</a>`).join('')}</div>`, () => true);
+}
+/* ===== Узнать песню по микрофону ===== */
+let RECing = false;
+async function recognizeMic() {
+  if (RECing) return; if (isOff()) return toast('Нет интернета');
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Этот браузер не умеет записывать звук');
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { return toast('Нет доступа к микрофону — разрешите его в настройках', 4000); }
+  RECing = true; show('search'); REC = null; const tok = ++sTok;
+  $('sres').innerHTML = orbHTML() + `<div style="text-align:center"><button class="btn" id="recstop">Хватит, узнавай</button></div>`; orbStart(); $('mic').classList.add('rec');
+  const txt = m => { const x = $('orbt'); if (x) x.textContent = m; };
+  const mt = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'].find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
+  const mr = new MediaRecorder(st, mt ? { mimeType: mt } : undefined), parts = []; mr.ondataavailable = e => e.data.size && parts.push(e.data);
+  const done = new Promise(r => mr.onstop = r); mr.start(); let left = 10;
+  const stop = () => { clearInterval(iv); if (mr.state !== 'inactive') mr.stop(); };
+  txt('Слушаю… поднесите телефон к музыке · ' + left);
+  const iv = setInterval(() => { left--; if (left <= 0) stop(); else txt('Слушаю… поднесите телефон к музыке · ' + left); }, 1000);
+  const sb = $('recstop'); if (sb) sb.onclick = () => { if (left > 7) toast('Ещё пару секунд…'); else stop(); };
+  await done; st.getTracks().forEach(x => x.stop()); $('mic').classList.remove('rec'); const sb2 = $('recstop'); if (sb2) sb2.parentElement.remove();
+  const blob = new Blob(parts, { type: mr.mimeType || mt || 'audio/webm' }); txt('Узнаю песню…');
+  try {
+    let hit = null, heard = '';
+    try { const r = await fetch(W() + '/mrec', { method: 'POST', headers: { 'Content-Type': blob.type, ...await authHdr() }, body: blob }); const j = await r.json().catch(() => ({}));
+      if (r.ok && j.title) hit = j; else if (r.status !== 501 && !j.none && j.error) console.warn(j.error); }
+    catch (e) { console.warn(e); }
+    if (!hit) { // нет ключа AudD или он не узнал — пробуем расслышать слова
+      txt('Разбираю слова…');
+      try { const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000), ab = await blob.arrayBuffer();
+        const buf = await new Promise((res, rej) => { const p = oc.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+        const j = await jfetch(W() + '/mstt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: wavB64(buf.getChannelData(0), 16000), lang: SET.lang }) });
+        heard = (j.words || []).map(x => x.w).join(' ').trim(); } catch (e) { console.warn(e); }
+    }
+    if (tok !== sTok) return;
+    if (hit) { REC = hit; $('q').value = (hit.artist ? hit.artist + ' ' : '') + hit.title; txt('Это «' + hit.title + '»!');
+      const n = await doSearch($('q').value, true);
+      if (!n && tok + 1 === sTok) whereElse({ title: hit.title, artist: hit.artist, src: 'url' }); }
+    else if (heard.split(' ').length >= 3) { $('q').value = heard.split(' ').slice(0, 10).join(' '); txt('Расслышал слова — ищу по ним');
+      await doSearch($('q').value, true); toast('Искал по словам «' + heard.slice(0, 60) + '» — проверьте, та ли песня', 4500); }
+    else orbFail(() => { $('sres').innerHTML = `<div class="empty"><b>Не узнал песню</b>Поднесите телефон ближе к звуку и попробуйте ещё раз${W() ? '' : '. Для узнавания нужен воркер (Настройки)'}.</div>`; });
+  } finally { RECing = false; }
+}
 
 /* ===== Текст в плеере ===== */
 const LY = { key: null, lines: null, synced: false, src: '', cur: -2, userT: 0, lid: 0 };
@@ -1379,9 +1506,15 @@ async function publishLrc() {
   $('bclose').innerHTML = ic('close'); $('dx').innerHTML = ic('close'); $('edx').innerHTML = ic('close');
   renderSrcs(); uiPlay(); uiBoost();
 
+  $('mic').innerHTML = ic('mic'); $('mic').onclick = recognizeMic;
+  addEventListener('online', offUI); addEventListener('offline', offUI); offUI(); if (isOff()) { LF = 'dl'; show('lib'); }
+  $('offb').onclick = () => { LF = 'dl'; show('lib'); };
   $('sf').onsubmit = e => { e.preventDefault(); $('q').blur(); doSearch($('q').value); };
   $('srcs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; SSRC = b.dataset.s; renderSrcs(); if ($('q').value.trim()) doSearch($('q').value); };
   const listClick = e => {
+    const go = e.target.closest('[data-go]'); if (go) { LF = 'dl'; show('lib'); return; }
+    const lp = e.target.closest('[data-lp]'); if (lp) { const L = LV.slice(); if (lp.dataset.lp === 'mix') for (let k = L.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [L[k], L[j]] = [L[j], L[k]]; } playList(L, 0); return; }
+    const hfu = e.target.closest('[data-hfull]'), hw = e.target.closest('[data-hwhere]'); if (hfu || hw) { const t = SRES[HI]; if (t) hfu ? fullVersion(t) : whereElse(t); return; }
     const hp = e.target.closest('[data-hp]'), hf = e.target.closest('[data-hf]'), hn = e.target.closest('[data-hn]'), hd = e.target.closest('[data-hd]');
     if (hp || hf || hn || hd) { const t = SRES[HI]; if (!t) return;
       if (hd) { if (t.local) toast('Уже скачано — играет и без интернета'); else downloadTrack(t); }
@@ -1391,9 +1524,9 @@ async function publishLrc() {
       return; }
     const m = e.target.closest('[data-m]'), r = e.target.closest('[data-l]'); const pick = x => x.dataset.l === 's' || x.dataset.m === 's' ? SRES : LV;
     if (m) { const L = pick(m), i = +m.dataset.i; trackMenu(L[i], L, i); return; }
-    if (r) { const L = pick(r), i = +r.dataset.i; if (PL.t === L[i] || PL.t && L[i].id && PL.t.id === L[i].id) { openPlayer(); return; } playList(L, i); }
+    if (r) { const L = pick(r), i = +r.dataset.i; if (!playable(L[i])) { toast('Нет интернета — эта песня не скачана'); return; } if (PL.t === L[i] || PL.t && L[i].id && PL.t.id === L[i].id) { openPlayer(); return; } playList(L, i); }
   };
-  $('sres').onclick = listClick; $('lres').onclick = listClick;
+  $('sres').onclick = listClick; $('lres').onclick = listClick; $('lpl').onclick = listClick;
   $('lf').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { LF = b.dataset.f; renderLib(); } };
   $('lq').oninput = renderLib;
   $('fin').onchange = e => { if (e.target.files.length) addFiles(e.target.files); e.target.value = ''; };
@@ -1403,6 +1536,8 @@ async function publishLrc() {
   $('v-set').addEventListener('change', e => { if (e.target.id === 'swk') { SET.worker = e.target.value.trim(); saveSet(); toast('Сохранено'); } });
   $('v-set').addEventListener('click', async e => {
     const g = e.target.closest('[data-g]'); if (g) { SET.lang = g.dataset.g; saveSet(); renderSet(); }
+    if (e.target.closest('#sautodl')) { SET.autodl = !SET.autodl; saveSet(); renderSet(); toast(SET.autodl ? 'Буду сохранять разрешённые песни для офлайна' : 'Автосохранение выключено'); }
+    const lm = e.target.closest('[data-lim]'); if (lm) { SET.dlLimit = +lm.dataset.lim; limWarned = false; saveSet(); renderSet(); }
     if (e.target.id === 'schk') { SET.worker = $('swk').value.trim(); saveSet(); checkAll(); }
     if (e.target.id === 'sexp') { const txt = LIB.filter(t => t.lrc).map(t => '# ' + (t.artist ? t.artist + ' - ' : '') + t.title + '\n' + t.lrc).join('\n\n'); try { await navigator.clipboard.writeText(txt || ''); toast(txt ? 'Скопировано' : 'Пока нет сохранённых текстов'); } catch (er) { toast('Не получилось скопировать'); } }
   });
@@ -1469,6 +1604,129 @@ async function publishLrc() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__LT = { PL, LY, ED, SET, E, DB, alignLyrics, parseLRC, get NODE() { return NODE; }, get AC() { return AC; }, load, playList, addFiles };
 }
+
+/* ===== Вход через Leopulse и подписка LeoTune ===== */
+// публичные настройки проекта Firebase Leopulse (они и так видны на сайте мессенджера — это не секрет)
+const LP_CFG = { apiKey: 'AIzaSyCKogbG05pE8sA7xPc2A-DwaS-ryszkF9g', authDomain: 'leopulse-75cc8.firebaseapp.com', projectId: 'leopulse-75cc8', storageBucket: 'leopulse-75cc8.firebasestorage.app', messagingSenderId: '1096430261539', appId: '1:1096430261539:web:9c101daa84acac0b156896' };
+const LP_URL = 'https://yanvarrofficial.github.io/leopulse-messanger/', LP_DOMAIN = 'users.leopulse.app', OWNER = 'yanvarryt@gmail.com';
+const LT_PRICE = 10000, LT_TRIAL = 7 * 864e5, LT_MONTH = 30 * 864e5, FOREVER = 9e15;
+const LP = { user: null, wallet: undefined, name: '', uname: '', owner: false, unsub: null, err: '', busy: false, ready: false };
+const ltUntil = () => Number(LP.wallet && LP.wallet.lt) || 0;
+const subOk = () => LP.owner || ltUntil() > Date.now();
+const coinsN = () => Math.floor(Number(LP.wallet && LP.wallet.coins) || 0);
+const cfmt = n => Math.floor(n).toLocaleString('ru-RU');
+const ltText = t => t >= FOREVER ? 'навсегда' : 'до ' + new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const dayNoLP = (t = Date.now()) => Math.floor((t + 3 * 3600e3) / 864e5);
+function cacheSub() { try { localStorage.setItem('lt_sub', JSON.stringify({ uid: LP.user && LP.user.uid, lt: ltUntil(), owner: LP.owner, coins: coinsN(), ltt: !!(LP.wallet && LP.wallet.ltt), name: LP.name })); } catch (e) {} }
+function cachedSub() { try { return JSON.parse(localStorage.getItem('lt_sub') || 'null'); } catch (e) { return null; } }
+async function authHdr() { const u = window.firebase && firebase.auth && firebase.auth().currentUser; if (!u) return {}; try { return { Authorization: 'Bearer ' + await u.getIdToken() }; } catch (e) { return {}; } }
+
+/* экран-ворота: вход, подписка или ожидание */
+function gate(state) {
+  const g = $('gate'), b = $('gb');
+  if (state === 'ok') { if (!g.hidden) { g.hidden = true; document.body.classList.remove('gated'); } return; }
+  if (state === 'pay' || state === 'login') { if (!E.paused()) E.pause(); }
+  g.hidden = false; document.body.classList.add('gated');
+  if (state === 'load') { b.innerHTML = `<p class="gt">Проверяю аккаунт Leopulse…</p>`; return; }
+  if (state === 'err') { b.innerHTML = `<p class="gt">${esc(LP.err || 'Не получилось связаться с Leopulse')}</p><button class="btn pri" data-gt="retry">Попробовать ещё раз</button>`; return; }
+  if (state === 'login') {
+    b.innerHTML = `<p class="gt">Музыка в Leotune — для пользователей Leopulse. Войдите тем же аккаунтом, что и в мессенджере.</p>
+      <form id="gl" class="gform"><input class="inp" id="glu" autocomplete="username" placeholder="Логин или почта"><input class="inp" id="glp" type="password" autocomplete="current-password" placeholder="Пароль">
+      <div class="gerr" id="gle"></div><button class="btn pri" id="glgo">Войти</button></form>
+      <button class="btn" data-gt="google" style="width:100%;margin-top:8px">Войти через Google</button>
+      <p class="hint" style="margin-top:14px">Нет аккаунта? <a href="${LP_URL}" target="_blank" rel="noopener" style="color:var(--ac)">Зарегистрируйтесь в Leopulse</a> и вернитесь сюда. Если вы уже вошли в Leopulse в этом браузере, вход произойдёт сам.</p>`;
+    $('gl').onsubmit = e => { e.preventDefault(); lpLogin(); }; return;
+  }
+  // нужна подписка
+  const w = LP.wallet || {}, coins = coinsN(), trial = !w.ltt && ltUntil() <= Date.now(), was = ltUntil();
+  b.innerHTML = `<p class="gacc">${esc(LP.name || 'Ваш аккаунт')}${LP.uname ? ' · @' + esc(LP.uname) : ''}</p>
+    <div class="gbal"><span>Баланс</span><b>🪙 ${cfmt(coins)}</b><span>койнов</span></div>
+    <p class="gt">${was ? 'Подписка LeoTune закончилась ' + esc(new Date(was).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })) + '. Продлите её, чтобы снова слушать музыку.' : 'Чтобы слушать музыку, нужна подписка LeoTune.'}</p>
+    ${trial ? `<button class="gplan hot" data-gt="trial"><b>Первая неделя</b><span>бесплатно</span><small>один раз на аккаунт</small></button>` : ''}
+    <button class="gplan${coins < LT_PRICE ? ' no' : ''}" data-gt="month"><b>Месяц</b><span>🪙 ${cfmt(LT_PRICE)}</span><small>${coins < LT_PRICE ? 'не хватает ' + cfmt(LT_PRICE - coins) + ' койнов' : 'спишем с баланса Leopulse'}</small></button>
+    <p class="hint" style="margin-top:12px">Койны зарабатываются и покупаются в <a href="${LP_URL}" target="_blank" rel="noopener" style="color:var(--ac)">Leopulse</a>: ежедневные бонусы, кликер, кейсы.</p>
+    <div class="gerr" id="gpe"></div><button class="lnk" data-gt="out">Выйти из аккаунта</button>`;
+}
+function lpRender() {
+  if (!LP.user) return gate('login');
+  if (LP.wallet === undefined && !LP.owner) return gate('load');
+  cacheSub();
+  if (subOk()) gate('ok'); else gate('pay');
+  if (VIEW === 'set') renderSet();
+}
+async function lpLogin() {
+  const raw = $('glu').value.trim(), pass = $('glp').value, er = m => { const e = $('gle'); if (e) e.textContent = m; };
+  if (!raw || !pass) return er('Введите логин и пароль');
+  let email; if (raw.includes('@') && !raw.startsWith('@')) email = raw.toLowerCase(); else { const l = raw.toLowerCase().replace(/^@/, ''); if (!/^[a-z0-9_]{3,24}$/.test(l)) return er('Введите почту или логин'); email = l + '@' + LP_DOMAIN; }
+  $('glgo').disabled = true; er('');
+  try { await firebase.auth().signInWithEmailAndPassword(email, pass); }
+  catch (e) { const bad = /invalid-credential|invalid-login-credentials|wrong-password|user-not-found/.test(String(e && e.code)); er(bad ? (raw.includes('@') ? 'Неверная почта или пароль' : 'Неверный логин или пароль. Если регистрировались с почтой — впишите почту.') : /too-many/.test(String(e && e.code)) ? 'Слишком много попыток, подождите' : 'Не получилось войти: ' + String(e && (e.code || e.message) || e).slice(0, 60)); const b = $('glgo'); if (b) b.disabled = false; }
+}
+async function lpGoogle() {
+  const a = firebase.auth(), pr = new firebase.auth.GoogleAuthProvider();
+  try { await a.signInWithPopup(pr); } catch (e) { if (e && /popup|operation-not-supported/.test(String(e.code))) { try { await a.signInWithRedirect(pr); } catch (x) { toast('Не получилось войти через Google'); } } else if (!/cancelled|closed/.test(String(e && e.code))) toast('Не получилось войти через Google'); }
+}
+async function ltBuy(trial) {
+  if (LP.busy) return; const u = LP.user; if (!u) return;
+  const db = firebase.firestore(), ref = db.doc('wallets/' + u.uid), pe = m => { const e = $('gpe'); if (e) e.textContent = m; else if (m) toast(m, 4000); };
+  let w = LP.wallet; const now = Date.now(), cur = Number(w && w.lt) || 0, coins = Number(w && w.coins) || 0;
+  if (trial) { if (w && w.ltt) return pe('Бесплатная неделя уже использована'); if (!await confirmBox('Включить бесплатную неделю LeoTune? 7 дней музыки. Бесплатная неделя бывает один раз.', 'Включить')) return; }
+  else { if (coins < LT_PRICE) return pe('Не хватает ' + cfmt(LT_PRICE - coins) + ' койнов — заработайте или купите их в Leopulse');
+    if (!await confirmBox((cur > now ? 'Продлить LeoTune на месяц' : 'Купить месяц LeoTune') + ' за ' + cfmt(LT_PRICE) + ' койнов?' + (cur > now ? ' Месяц добавится к текущей подписке.' : ''), 'Купить')) return; }
+  LP.busy = true; pe('');
+  try {
+    if (!w) { // кошелька ещё нет — создаём такой же, как создаёт Leopulse (приветственные 300 койнов)
+      let made = false; for (const day of [dayNoLP(), dayNoLP() - 1, dayNoLP() + 1]) { try { await ref.set({ coins: 300, day, n: 0, inv: {} }); w = { coins: 300, day, n: 0, inv: {} }; made = true; break; } catch (e) {} }
+      if (!made) throw new Error('не получилось создать кошелёк — проверьте дату и время на телефоне');
+    }
+    if (trial) { const lt = Math.round(now + LT_TRIAL); await ref.update({ lt, ltt: true }); LP.wallet = { ...w, lt, ltt: true }; toast('LeoTune открыт ' + ltText(lt), 3500); }
+    else { const lt = Math.round(Math.max(now, cur) + LT_MONTH); await ref.update({ coins: Math.floor(coins) - LT_PRICE, lt }); LP.wallet = { ...w, coins: Math.floor(coins) - LT_PRICE, lt }; toast('Подписка LeoTune ' + ltText(lt), 3500); }
+    lpRender();
+  } catch (e) { pe('Не получилось: ' + (/permission/i.test(String(e && (e.code || e.message))) ? 'баланс изменился или нет доступа — попробуйте ещё раз' : String(e && (e.code || e.message) || e).slice(0, 80))); }
+  LP.busy = false;
+}
+function lpWatch(u) {
+  if (LP.unsub) { LP.unsub(); LP.unsub = null; }
+  const c = cachedSub(); if (c && c.uid === u.uid && c.lt > Date.now() && LP.wallet === undefined) LP.wallet = { lt: c.lt, coins: c.coins, ltt: c.ltt }; // офлайн: верим последней проверке
+  try {
+    const db = firebase.firestore();
+    LP.unsub = db.doc('wallets/' + u.uid).onSnapshot(s => { LP.wallet = s.exists ? s.data() : null; lpRender(); },
+      e => { console.warn('wallet', e); if (LP.wallet === undefined) { LP.err = /permission/i.test(String(e && (e.code || e.message))) ? 'Нет доступа к аккаунту. Если вы регистрировались с почтой — подтвердите её в Leopulse.' : 'Не получилось загрузить аккаунт'; gate('err'); } });
+    db.doc('people/' + u.uid).get().then(x => { const d = x.exists ? x.data() : {}; LP.name = d.name || u.displayName || ''; LP.uname = d.uname || ''; if (!$('gate').hidden) lpRender(); if (VIEW === 'set') renderSet(); }).catch(() => {});
+  } catch (e) { LP.err = 'Не получилось подключиться к Leopulse'; gate('err'); }
+}
+function ltInit() {
+  if (!window.firebase || !firebase.initializeApp) { // скрипты Firebase не загрузились (нет сети и нет кэша)
+    const c = cachedSub(); if (c && (c.owner || c.lt > Date.now())) { LP.owner = !!c.owner; LP.wallet = { lt: c.lt, coins: c.coins, ltt: c.ltt }; LP.user = { uid: c.uid }; LP.name = c.name || ''; gate('ok'); return; }
+    LP.err = 'Не получилось загрузить вход Leopulse — проверьте интернет'; gate('err'); return;
+  }
+  try { if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(LP_CFG); } catch (e) {}
+  gate('load');
+  const a = firebase.auth(); try { a.getRedirectResult().catch(() => {}); } catch (e) {}
+  a.onAuthStateChanged(u => {
+    if (!u) { if (LP.unsub) { LP.unsub(); LP.unsub = null; } LP.user = null; LP.wallet = undefined; LP.owner = false; try { localStorage.removeItem('lt_sub'); } catch (e) {} lpRender(); return; }
+    LP.user = u; LP.owner = !!(u.emailVerified && String(u.email || '').toLowerCase() === OWNER); LP.wallet = undefined; lpWatch(u); lpRender();
+  });
+  setInterval(() => { if (LP.user && !subOk() && $('gate').hidden) lpRender(); }, 30000); // подписка закончилась прямо во время прослушивания
+}
+function accHTML() {
+  if (!LP.user) return '';
+  const t = ltUntil(), on = LP.owner || t > Date.now();
+  return `<div class="sec">Аккаунт Leopulse</div>
+    <div class="hint">${esc(LP.name || 'Вы вошли')}${LP.uname ? ' · @' + esc(LP.uname) : ''} · баланс 🪙 ${cfmt(coinsN())}</div>
+    <div class="hint">${LP.owner ? 'Владелец проекта — подписка не нужна' : on ? 'Подписка LeoTune ' + ltText(t) : 'Подписки нет'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${!LP.owner && t < FOREVER ? `<button class="btn pri" data-gt="month">Продлить на месяц · 🪙 ${cfmt(LT_PRICE)}</button>` : ''}<button class="btn" data-gt="out">Выйти</button></div>`;
+}
+async function gtAct(a) {
+  if (a === 'retry') location.reload();
+  else if (a === 'google') lpGoogle();
+  else if (a === 'trial') ltBuy(true);
+  else if (a === 'month') ltBuy(false);
+  else if (a === 'out') { if (await confirmBox('Выйти из аккаунта Leopulse в Leotune? Музыка будет недоступна до входа.', 'Выйти')) { E.pause(); try { await firebase.auth().signOut(); } catch (e) {} } }
+}
+$('gate').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (b) gtAct(b.dataset.gt); });
+$('v-set').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (b) gtAct(b.dataset.gt); });
+ltInit();
 
 </script>
 </body>
