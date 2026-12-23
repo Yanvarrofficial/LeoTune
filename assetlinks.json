@@ -1,0 +1,26 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.leopulse.app",
+      "sha256_cert_fingerprints": [
+        "BD:8C:B8:A3:64:D2:79:72:CA:C8:3B:A0:0E:5C:48:66:DA:DF:6A:F5:B0:74:0F:A3:AB:2F:61:CA:50:BB:CF:B0"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.yanvarrofficial.leotune",
+      "sha256_cert_fingerprints": [
+        "D9:15:3A:10:D1:4C:91:F5:13:4C:19:E5:B6:70:B6:A1:93:93:1B:77:FA:10:AE:E1:32:D8:E4:D2:E2:9F:2A:CE"
+      ]
+    }
+  }
+]
