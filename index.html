@@ -101,7 +101,7 @@ textarea.inp{height:auto;padding:12px 14px;line-height:1.5}
 .ha{color:var(--dim);margin-top:2px}
 .hp{font-size:13px;color:var(--dim);margin-top:6px}
 .hb{display:flex;gap:6px;align-items:center;margin-top:12px}
-.hfav.on{color:var(--ac)}
+.hfav.on,.hdl.on{color:var(--ac)}.hdl.no{opacity:.35}
 .hin .disc{animation:pop .55s cubic-bezier(.2,1.5,.4,1) both}
 .hin .disc::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid var(--ac);animation:ring .9s .15s ease-out both}
 .hin .ht{animation:rise .45s .18s both}.hin .ha{animation:rise .45s .25s both}.hin .hp{animation:rise .45s .31s both}.hin .hb{animation:rise .45s .37s both}
@@ -194,7 +194,8 @@ body.full .ll{font-size:28px}
 .meter{display:grid;grid-template-columns:7.5em 1fr 5.4em;align-items:center;gap:8px;font-size:13px;color:var(--dim);margin-top:6px}
 .meter i{display:block;height:8px;border-radius:4px;background:var(--sf2);overflow:hidden}
 .meter i b{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
-.meter span:last-child{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
+.meter span:last-child{text-align:end;white-space:nowrap;}
+#mlu{white-space:normal!important;text-align:start!important;font-variant-numeric:tabular-nums;color:var(--ink)}
 .sw{display:flex;align-items:center;gap:12px;padding:10px 0;width:100%;text-align:start;border-top:1px solid var(--ln)}
 .sw .meta{gap:2px}
 .tg{width:48px;height:28px;border-radius:14px;background:var(--sf2);position:relative;flex:none;transition:background .2s}
@@ -427,6 +428,8 @@ const I = { // иконки (24×24)
   repeat: 'M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z',
   repeat1: 'M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2zm-4-2V9h-1l-2 1v1h1.5v4z',
   note: 'M12 3v10.6A4 4 0 1 0 14 17V7h4V3z',
+  dl: 'M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z',
+  ok: 'M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L21 7.5l-1.4-1.4z',
   close: 'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z',
   plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
 };
@@ -457,6 +460,7 @@ const DB = {
   del(id) { return Promise.all([this.op('tracks', 'readwrite', s => s.delete(id)), this.op('blobs', 'readwrite', s => s.delete(id))]); },
   putBlob(id, b) { return this.op('blobs', 'readwrite', s => s.put(b, id)); },
   blob(id) { return this.op('blobs', 'readonly', s => s.get(id)); },
+  delBlob(id) { return this.op('blobs', 'readwrite', s => s.delete(id)); },
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -560,9 +564,9 @@ async function jfetch(u, o) { const r = await fetch(u, o); let j = null; try { j
 async function wsearch(src, q) { if (!W()) throw new Error('не указан адрес воркера (Настройки)'); const j = await jfetch(W() + '/msearch?src=' + src + '&q=' + encodeURIComponent(q)); return j.items || []; }
 const S = {
   async audius(q) {
-    let a; try { a = (await jfetch('https://api.audius.co/v1/tracks/search?app_name=Leotune&query=' + encodeURIComponent(q))).data || []; a = a.slice(0, 20).map(x => ({ id: x.id, title: x.title, artist: x.user && x.user.name || '', dur: x.duration || 0, art: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']) || '' })); }
+    let a; try { a = (await jfetch('https://api.audius.co/v1/tracks/search?app_name=Leotune&query=' + encodeURIComponent(q))).data || []; a = a.slice(0, 20).map(x => ({ id: x.id, title: x.title, artist: x.user && x.user.name || '', dur: x.duration || 0, art: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']) || '', dl: !!(x.is_downloadable && !x.download_conditions), lic: x.license || '' })); }
     catch (e) { a = await wsearch('audius', q); }
-    return a.map(x => ({ src: 'audius', ref: x.id, title: x.title, artist: x.artist, dur: x.dur, art: x.art }));
+    return a.map(x => ({ src: 'audius', ref: x.id, title: x.title, artist: x.artist, dur: x.dur, art: x.art, dl: !!x.dl, lic: x.lic || '' }));
   },
   async ia(q) {
     const qq = q.replace(/[():"\\[\]{}]/g, ' ').trim(); if (!qq) return [];
@@ -571,16 +575,17 @@ const S = {
     return ((j.response || {}).docs || []).map(d => ({ src: 'ia', ref: d.identifier, title: [].concat(d.title || d.identifier)[0], artist: [].concat(d.creator || '')[0], dur: 0, art: 'https://archive.org/services/img/' + encodeURIComponent(d.identifier), pack: 1 }));
   },
   async yt(q) { return (await wsearch('yt', q)).map(x => ({ src: 'yt', ref: x.id, title: x.title, artist: x.artist, dur: x.dur, art: x.art })); },
-  async jam(q) { return (await wsearch('jam', q)).map(x => ({ src: 'jam', ref: x.id, url: x.url, title: x.title, artist: x.artist, album: x.album, dur: x.dur, art: x.art })); },
+  async jam(q) { return (await wsearch('jam', q)).map(x => ({ src: 'jam', ref: x.id, url: x.url, title: x.title, artist: x.artist, album: x.album, dur: x.dur, art: x.art, dl: x.dl || '', lic: x.lic || '' })); },
 };
 async function iaTracks(item) { // треки внутри записи Интернет-архива
   const j = await jfetch('https://archive.org/metadata/' + encodeURIComponent(item.ref)); const md = j.metadata || {}, by = {};
+  const lic = String(md.licenseurl || ''), free = /creativecommons\.org|publicdomain/i.test(lic) || [].concat(md.collection || []).includes('etree'); // свободная лицензия или архив живых концертов, где группы разрешают обмен
   for (const f of j.files || []) {
     if (!/\.mp3$/i.test(f.name)) continue; const k = f.name.replace(/(_64kb|_vbr)?\.mp3$/i, '').toLowerCase();
     if (!by[k] || /vbr/i.test(f.format) || (f.source === 'original' && !/vbr/i.test(by[k].format))) by[k] = f;
   }
   const len = v => { if (!v) return 0; if (/:/.test(v)) { const p = String(v).split(':').map(Number); return p.reduce((a, b) => a * 60 + b, 0); } return +v || 0; };
-  return Object.values(by).sort((a, b) => (+a.track || 0) - (+b.track || 0) || a.name.localeCompare(b.name)).map(f => ({ src: 'ia', ref: item.ref + '/' + f.name, title: f.title || f.name.replace(/\.mp3$/i, '').replace(/_/g, ' '), artist: f.artist || f.creator || [].concat(md.creator || item.artist || '')[0], album: [].concat(md.title || item.title)[0], dur: len(f.length), art: item.art }));
+  return Object.values(by).sort((a, b) => (+a.track || 0) - (+b.track || 0) || a.name.localeCompare(b.name)).map(f => ({ src: 'ia', ref: item.ref + '/' + f.name, title: f.title || f.name.replace(/\.mp3$/i, '').replace(/_/g, ' '), artist: f.artist || f.creator || [].concat(md.creator || item.artist || '')[0], album: [].concat(md.title || item.title)[0], dur: len(f.length), art: item.art, dl: free, lic }));
 }
 function streamUrl(t) {
   if (t.src === 'audius') return 'https://api.audius.co/v1/tracks/' + encodeURIComponent(t.ref) + '/stream?app_name=Leotune';
@@ -778,7 +783,9 @@ async function load(t, auto) {
   } else {
     PL.mode = 'au'; const art = $('art'); if (art.classList.contains('yt')) { if (PL.yt) try { PL.yt.destroy(); } catch (e) {} PL.yt = null; PL.ytReady = false; art.classList.remove('yt'); art.innerHTML = ''; } setArt(t);
     EL = au;
-    if (t.src === 'file') { const b = await DB.blob(t.id); if (!b) return toast('Файл не найден в медиатеке'); PL.blobUrl = URL.createObjectURL(b); au.removeAttribute('crossorigin'); au.src = PL.blobUrl; }
+    const b = t.src === 'file' || t.local ? await DB.blob(t.id).catch(() => null) : null;
+    if (t.src === 'file' && !b) return toast('Файл не найден в медиатеке');
+    if (b) { PL.blobUrl = URL.createObjectURL(b); au.removeAttribute('crossorigin'); au.src = PL.blobUrl; } // свой или скачанный файл — играет и без интернета
     else { au.crossOrigin = 'anonymous'; au.src = streamUrl(t); }
     if (auto) E.play();
   }
@@ -787,7 +794,8 @@ async function load(t, auto) {
 }
 function onErr(a) { // источник не дал звук: пробуем через воркер, потом без буста
   if (!a.getAttribute('src')) return; // ошибка от сброса прошлой песни
-  if (a !== EL || PL.mode !== 'au' || !PL.t || PL.t.src === 'file') { if (PL.t && PL.t.src === 'file' && a === EL) toast('Браузер не умеет играть этот формат'); return; }
+  if (a !== EL || PL.mode !== 'au' || !PL.t) return;
+  if (a.src.startsWith('blob:')) { if (PL.t.local) { au.crossOrigin = 'anonymous'; au.src = streamUrl(PL.t); E.play(); } else toast('Браузер не умеет играть этот формат'); return; }
   const t = PL.t, orig = streamUrl(t);
   if (PL.tried === 0 && W()) { PL.tried = 1; au.crossOrigin = 'anonymous'; au.src = proxied(orig); E.play(); return; }
   if (PL.tried <= 1) { PL.tried = 2; EL = au2; au.removeAttribute('src'); au2.src = orig; PL.noBoost = 'Этот сайт запрещает обрабатывать свой звук, а воркер его не достал, поэтому буст для этой песни выключен.'; uiBoost(); E.play(); return; }
@@ -913,13 +921,13 @@ function heroHTML(t) {
   return `<div class="hero"><button class="disc${cur && !E.paused() ? ' spin' : ''}" data-hp="1" aria-label="Играть"${t.art ? ` style="background-image:url('${esc(t.art)}')"` : ''}>${t.art ? '' : ic('note')}<span class="dplay">${ic(cur && !E.paused() ? 'pause' : 'play')}</span></button>
     <div class="ht">${esc(DT(t).title)}</div><div class="ha">${esc(DT(t).artist || '')}</div>
     <div class="hp"><span class="tag">${esc(SRC[t.src] || '')}</span>${t.pack ? 'запись архива' : t.dur ? fmt(t.dur) : ''}${t.lrc ? ' · есть текст' : ''}</div>
-    <div class="hb"><button class="btn pri" data-hp="1">${ic(cur && !E.paused() ? 'pause' : 'play')}${cur && !E.paused() ? 'Пауза' : 'Слушать'}</button><button class="ib hfav${t.fav ? ' on' : ''}" data-hf="1" aria-label="${t.fav ? 'Убрать из избранного' : 'В избранное'}">${ic(t.fav ? 'heart' : 'heartO')}</button><button class="ib" data-hn="1" aria-label="Играть следующей">${ic('plus')}</button><button class="ib" data-m="s" data-i="${HI}" aria-label="Ещё">${ic('more')}</button></div></div>`;
+    <div class="hb"><button class="btn pri" data-hp="1">${ic(cur && !E.paused() ? 'pause' : 'play')}${cur && !E.paused() ? 'Пауза' : 'Слушать'}</button><button class="ib hfav${t.fav ? ' on' : ''}" data-hf="1" aria-label="${t.fav ? 'Убрать из избранного' : 'В избранное'}">${ic(t.fav ? 'heart' : 'heartO')}</button><button class="ib" data-hn="1" aria-label="Играть следующей">${ic('plus')}</button>${t.src === 'file' ? '' : `<button class="ib hdl${t.local ? ' on' : dlInfo(t).ok ? '' : ' no'}" data-hd="1" aria-label="${t.local ? 'Скачано' : 'Скачать в медиатеку'}">${ic(t.local ? 'ok' : 'dl')}</button>`}<button class="ib" data-m="s" data-i="${HI}" aria-label="Ещё">${ic('more')}</button></div></div>`;
 }
 const DT = t => t.src === 'yt' ? cleanTA(t) : { title: t.title, artist: t.artist }; // для YouTube убираем «(Official Video)» и делим «Исполнитель - Песня»
 const covHTML = t => `<span class="cov"${t.art ? ` style="background-image:url('${esc(t.art)}')"` : ''}>${t.art ? '' : ic('note')}</span>`;
 function rowHTML(t, i, list) {
   const cur = PL.t && (PL.t === t || PL.t.id && PL.t.id === t.id || PL.t.src === t.src && PL.t.ref === t.ref);
-  return `<div class="row${cur ? ' playing' : ''}" style="padding:4px 0"><button class="row" style="flex:1;padding:4px 0" data-l="${list}" data-i="${i}">${covHTML(t)}<span class="meta"><span class="t1">${esc(DT(t).title)}</span><span class="t2"><span class="tag">${esc(SRC[t.src] || '')}</span>${esc(DT(t).artist || '')}${t.pack ? ' · запись архива' : ''}${t.dur ? ' · ' + fmt(t.dur) : ''}${t.lrc ? ' · текст' : ''}</span></span></button><button class="ib" data-m="${list}" data-i="${i}" aria-label="Действия">${ic('more')}</button></div>`;
+  return `<div class="row${cur ? ' playing' : ''}" style="padding:4px 0"><button class="row" style="flex:1;padding:4px 0" data-l="${list}" data-i="${i}">${covHTML(t)}<span class="meta"><span class="t1">${esc(DT(t).title)}</span><span class="t2"><span class="tag">${esc(SRC[t.src] || '')}</span>${esc(DT(t).artist || '')}${t.pack ? ' · запись архива' : ''}${t.dur ? ' · ' + fmt(t.dur) : ''}${t.lrc ? ' · текст' : ''}${t.local ? ' · скачано' : ''}</span></span></button><button class="ib" data-m="${list}" data-i="${i}" aria-label="Действия">${ic('more')}</button></div>`;
 }
 function renderLists() { if (!$('v-search').hidden && SRES.length) renderSres(); if (!$('v-lib').hidden) renderLib(); }
 function renderSrcs() {
@@ -950,11 +958,11 @@ async function doSearch(q) {
 async function loadLib() { try { LIB = (await DB.all()).sort((a, b) => (b.added || 0) - (a.added || 0)); } catch (e) { LIB = []; } }
 function libView() {
   const q = norm($('lq').value).join(' ');
-  return LIB.filter(t => (LF === 'all' || LF === 'fav' && t.fav || LF === 'file' && t.src === 'file' || LF === 'lyr' && t.lrc) && (!q || norm(t.title + ' ' + t.artist + ' ' + (t.album || '')).join(' ').includes(q)));
+  return LIB.filter(t => (LF === 'all' || LF === 'fav' && t.fav || LF === 'file' && t.src === 'file' || LF === 'dl' && t.local || LF === 'lyr' && t.lrc) && (!q || norm(t.title + ' ' + t.artist + ' ' + (t.album || '')).join(' ').includes(q)));
 }
 let LV = [];
 function renderLib(anim) {
-  $('lf').innerHTML = [['all', 'Все'], ['fav', 'Избранное'], ['file', 'Свои файлы'], ['lyr', 'С текстом']].map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${LF === k}">${n}</button>`).join('');
+  $('lf').innerHTML = [['all', 'Все'], ['fav', 'Избранное'], ['dl', 'Скачанные'], ['file', 'Свои файлы'], ['lyr', 'С текстом']].map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${LF === k}">${n}</button>`).join('');
   LV = libView();
   $('lres').innerHTML = LV.length ? LV.map((t, i) => anim ? rowHTML(t, i, 'l').replace('class="row', `style="--i:${Math.min(i, 10)}" class="rin row`) : rowHTML(t, i, 'l')).join('') : `<div class="empty"><b>${LIB.length ? 'Ничего не нашлось' : 'Пока пусто'}</b>${LIB.length ? '' : 'Добавьте свои песни кнопкой выше или нажмите ♥ у песни из поиска.'}</div>`;
 }
@@ -983,13 +991,15 @@ async function toLib(t, fav) {
   await DB.put(t); await loadLib(); renderLists();
 }
 function trackMenu(t, list, i) {
-  const acts = [['play', 'Играть'], ['nextq', 'Играть следующей'], [t.inLib ? 'unlib' : 'lib', t.inLib ? 'Убрать из медиатеки' : 'В медиатеку'], ['fav', t.fav ? 'Убрать из избранного' : 'В избранное'], ['lyr', 'Текст песни'], ['info', 'Что умеет буст']];
+  const acts = [['play', 'Играть'], ['nextq', 'Играть следующей'], [t.inLib ? 'unlib' : 'lib', t.inLib ? 'Убрать из медиатеки' : 'В медиатеку'], ...(t.src === 'file' ? [] : t.local ? [['undl', 'Удалить скачанный файл']] : [['dl', dlInfo(t).ok ? 'Скачать в медиатеку' : 'Скачать — недоступно']]), ['fav', t.fav ? 'Убрать из избранного' : 'В избранное'], ['lyr', 'Текст песни'], ['info', 'Что умеет буст']];
   if (t.src === 'yt') acts.push(['open', 'Открыть на YouTube']);
-  dialog(t.title, `<div class="menu">${acts.map(([k, n]) => `<button class="row" data-a="${k}">${n}</button>`).join('')}</div>`, async a => {
+  dialog(t.title, `${t.lic ? `<div class="hint" style="margin-bottom:4px">Лицензия: ${/^https?:/.test(t.lic) ? `<a href="${esc(t.lic)}" target="_blank" rel="noopener" style="color:var(--ac)">${esc(licName(t.lic))}</a>` : esc(t.lic)}</div>` : ''}<div class="menu">${acts.map(([k, n]) => `<button class="row" data-a="${k}">${n}</button>`).join('')}</div>`, async a => {
     if (a === 'play') playList(list, i);
     else if (a === 'nextq') { PL.q.splice(PL.i + 1, 0, t); toast('Будет следующей'); }
     else if (a === 'lib') { await toLib(t); toast('В медиатеке'); }
-    else if (a === 'unlib') { if (t.src === 'file' && !await confirmBox('Удалить файл «' + t.title + '» из медиатеки?')) return; t.inLib = false; t.fav = false; await DB.del(t.id); await loadLib(); renderLists(); toast('Убрано'); }
+    else if (a === 'dl') downloadTrack(t);
+    else if (a === 'undl') undownload(t);
+    else if (a === 'unlib') { if ((t.src === 'file' || t.local) && !await confirmBox('Удалить файл «' + t.title + '» из медиатеки?')) return; t.inLib = false; t.fav = false; await DB.del(t.id); await loadLib(); renderLists(); toast('Убрано'); }
     else if (a === 'fav') { await toLib(t, !t.fav); uiTrack(); toast(t.fav ? 'В избранном' : 'Убрано из избранного'); }
     else if (a === 'lyr') { if (PL.t !== t) await playList(list, i); openEditor(); }
     else if (a === 'info') boostOpen();
@@ -1006,7 +1016,7 @@ function renderSet() {
   <div class="sec">Язык песен для распознавания</div>
   <div class="seg" id="slang">${[['', 'Авто'], ['ru', 'Русский'], ['en', 'English']].map(([k, n]) => `<button data-g="${k}" aria-pressed="${SET.lang === k}">${n}</button>`).join('')}</div>
   <div class="sec">Медиатека</div>
-  <div class="hint">Песен: ${LIB.length}, своих файлов: ${LIB.filter(t => t.src === 'file').length}. Всё хранится только в этом браузере.</div>
+  <div class="hint">Песен: ${LIB.length}, своих файлов: ${LIB.filter(t => t.src === 'file').length}, скачанных: ${LIB.filter(t => t.local).length} (${((m => m.toFixed(m < 10 ? 1 : 0))(LIB.filter(t => t.local).reduce((a, t) => a + (t.size || 0), 0) / 1048576))} МБ). Всё хранится только в этом браузере.</div>
   <button class="btn" id="sexp" style="margin-top:10px">Скопировать все тексты (LRC)</button>
   <div class="sec">Об источниках</div>
   <div class="hint">Audius, Jamendo и Интернет-архив — музыка, которую авторы сами выложили для свободного прослушивания. YouTube играет через свой официальный плеер. Тексты с таймкодами берутся из открытой базы LRCLIB, туда же можно отправить свои.</div>`;
@@ -1054,7 +1064,7 @@ function uiPlay() {
   const p = E.paused(); $('pp').innerHTML = ic(p ? 'play' : 'pause'); $('pp').setAttribute('aria-label', p ? 'Играть' : 'Пауза');
   $('mpp').innerHTML = ic(p ? 'play' : 'pause'); $('mpp').setAttribute('aria-label', p ? 'Играть' : 'Пауза');
   $('psh').classList.toggle('on', SET.shuffle); $('prp').innerHTML = ic(SET.rep === 2 ? 'repeat1' : 'repeat'); $('prp').classList.toggle('on', SET.rep > 0);
-  const hero = document.querySelector('#sres .hero'); if (hero && SRES[HI]) { const sc = $('main').scrollTop; const wrap = hero.parentElement; wrap.className = ''; wrap.innerHTML = heroHTML(SRES[HI]); $('main').scrollTop = sc; }
+  refreshHero();
   if ('mediaSession' in navigator) try { navigator.mediaSession.playbackState = p ? 'paused' : 'playing'; } catch (e) {}
 }
 let seeking = false;
@@ -1072,6 +1082,51 @@ function loop() {
 }
 setInterval(() => { if (PL.mode === 'yt') { tickMini(); uiPlayLazy(); } }, 700);
 let lastP = null; function uiPlayLazy() { const p = E.paused(); if (p !== lastP) { lastP = p; uiPlay(); } }
+
+function refreshHero() { const hero = document.querySelector('#sres .hero'); if (hero && SRES[HI]) { const sc = $('main').scrollTop; const wrap = hero.parentElement; wrap.className = ''; wrap.innerHTML = heroHTML(SRES[HI]); $('main').scrollTop = sc; } }
+
+/* ===== Скачивание в медиатеку — только там, где автор разрешил ===== */
+function licName(u) { const m = /licenses\/([a-z-]+)\/?([\d.]*)/i.exec(u || ''); if (m) return 'CC ' + m[1].toUpperCase() + (m[2] ? ' ' + m[2] : ''); if (/publicdomain/i.test(u)) return 'общественное достояние'; return u; }
+function dlInfo(t) {
+  if (t.src === 'file') return { ok: false, why: 'Это ваш файл — он уже в медиатеке' };
+  if (t.local) return { ok: false, why: 'Уже скачано' };
+  if (t.src === 'yt') return { ok: false, why: 'YouTube не разрешает скачивать — песня играет через его плеер' };
+  if (t.src === 'url') return { ok: false, why: 'Про эту ссылку неизвестно, разрешил ли автор скачивание' };
+  if (t.pack) return { ok: false, why: 'Откройте запись архива — скачать можно отдельные треки' };
+  if (t.src === 'jam') return t.dl ? { ok: true, url: t.dl } : { ok: false, why: 'Автор не разрешил скачивать этот трек на Jamendo' };
+  if (t.src === 'audius') return t.dl ? { ok: true, url: streamUrl(t) } : { ok: false, why: 'Автор не разрешил скачивать этот трек на Audius' };
+  if (t.src === 'ia') return t.dl ? { ok: true, url: streamUrl(t) } : { ok: false, why: 'У этой записи архива нет свободной лицензии — только слушать' };
+  return { ok: false, why: 'Скачивание недоступно' };
+}
+async function fetchBlob(url, onp) {
+  let r; try { r = await fetch(url); if (!r.ok) throw new Error(r.status); }
+  catch (e) { if (!W()) throw new Error('сайт не отдаёт файл'); r = await fetch(proxied(url)); if (!r.ok) throw new Error('воркер не достал файл (' + r.status + ')'); }
+  const type = r.headers.get('content-type') || 'audio/mpeg'; if (/text\/html|json/i.test(type)) throw new Error('вместо песни пришла страница');
+  const len = +r.headers.get('content-length') || 0; if (!r.body || !len) return r.blob();
+  const rd = r.body.getReader(), parts = []; let got = 0, last = -1;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; const p = Math.floor(got / len * 20) * 5; if (p !== last) { last = p; onp && onp(p); } }
+  return new Blob(parts, { type });
+}
+const DLING = new Set();
+async function downloadTrack(t) {
+  const d = dlInfo(t); if (!d.ok) return toast(d.why, 3500);
+  const key = t.src + ':' + t.ref; if (DLING.has(key)) return toast('Уже скачиваю'); DLING.add(key);
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // чтобы браузер не стёр скачанное
+    toast('Скачиваю «' + t.title + '»…', 60000);
+    const blob = await fetchBlob(d.url, p => toast('Скачиваю «' + t.title + '»… ' + p + '%', 60000));
+    if (blob.size < 20000) throw new Error('файл слишком маленький — похоже, это не песня');
+    if (!t.id) t.id = key;
+    if (t.art && !/^data:/.test(t.art)) try { const r = await fetch(t.art); if (r.ok) { const a = await picToData(await r.blob(), 500); if (a) t.art = a; } } catch (e) {} // обложка тоже офлайн
+    if (!t.lrc) { if (PL.t === t && LY.synced && LY.lines) { t.lrc = toLRC(LY.lines); t.lsrc = LY.src; }
+      else try { const x = (await findLyrics(t))[0]; if (x && x.syncedLyrics) { t.lrc = x.syncedLyrics; t.lsrc = 'lrclib'; t.lid = x.id; } else if (x && x.plainLyrics && !t.plain) { t.plain = x.plainLyrics; t.lsrc = 'lrclib'; } } catch (e) {} }
+    await DB.putBlob(t.id, blob); t.local = true; t.size = blob.size; await toLib(t);
+    toast('Скачано: «' + t.title + '», ' + (blob.size / 1048576).toFixed(1) + ' МБ. Играет и без интернета', 3500);
+    uiTrack(); refreshHero();
+    const h = document.querySelector('.hdl'); if (h && !RM()) h.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 380 });
+  } catch (e) { toast('Не скачалось: ' + e.message, 4000); } finally { DLING.delete(key); }
+}
+async function undownload(t) { await DB.delBlob(t.id); t.local = false; delete t.size; await DB.put(t); await loadLib(); renderLists(); uiTrack(); refreshHero(); toast('Файл удалён, песня осталась в медиатеке'); }
 
 /* ===== Текст в плеере ===== */
 const LY = { key: null, lines: null, synced: false, src: '', cur: -2, userT: 0, lid: 0 };
@@ -1224,7 +1279,7 @@ setInterval(() => { // подсветка текущей строки в реж�
 
 /* ===== Автоматическая синхронизация: Whisper через воркер + выравнивание ===== */
 async function audioBytes(t) {
-  if (t.src === 'file') { const b = await DB.blob(t.id); if (!b) throw new Error('файл не найден'); return b.arrayBuffer(); }
+  if (t.src === 'file' || t.local) { const b = await DB.blob(t.id).catch(() => null); if (b) return b.arrayBuffer(); if (t.src === 'file') throw new Error('файл не найден'); }
   if (t.src === 'yt') throw new Error('звук YouTube получить нельзя');
   const u = streamUrl(t); let r;
   try { r = await fetch(u); if (!r.ok) throw 0; } catch (e) { if (!W()) throw new Error('сайт не отдаёт звук, а воркер не указан'); r = await fetch(proxied(u)); if (!r.ok) throw new Error('воркер не достал звук (' + r.status + ')'); }
@@ -1327,8 +1382,9 @@ async function publishLrc() {
   $('sf').onsubmit = e => { e.preventDefault(); $('q').blur(); doSearch($('q').value); };
   $('srcs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; SSRC = b.dataset.s; renderSrcs(); if ($('q').value.trim()) doSearch($('q').value); };
   const listClick = e => {
-    const hp = e.target.closest('[data-hp]'), hf = e.target.closest('[data-hf]'), hn = e.target.closest('[data-hn]');
-    if (hp || hf || hn) { const t = SRES[HI]; if (!t) return;
+    const hp = e.target.closest('[data-hp]'), hf = e.target.closest('[data-hf]'), hn = e.target.closest('[data-hn]'), hd = e.target.closest('[data-hd]');
+    if (hp || hf || hn || hd) { const t = SRES[HI]; if (!t) return;
+      if (hd) { if (t.local) toast('Уже скачано — играет и без интернета'); else downloadTrack(t); }
       if (hp) { if (PL.t && (PL.t === t || PL.t.id && PL.t.id === t.id)) { E.paused() ? E.play() : E.pause(); setTimeout(uiPlay, 80); } else playList(SRES, HI); }
       if (hf) { toLib(t, !t.fav).then(() => { uiPlay(); uiTrack(); toast(t.fav ? 'В избранном и медиатеке' : 'Убрано из избранного'); const h = document.querySelector('.hfav'); if (h && t.fav && !RM()) h.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 380 }); }); }
       if (hn) { if (!PL.t) playList(SRES, HI); else { PL.q.splice(PL.i + 1, 0, t); toast('Будет следующей'); } }
