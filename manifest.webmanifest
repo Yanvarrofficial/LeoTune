@@ -1,6 +1,14 @@
 {
+ "id": "/leotune/",
  "name": "Leotune",
  "short_name": "Leotune",
+ "lang": "ru",
+ "dir": "ltr",
+ "categories": [
+  "music",
+  "entertainment"
+ ],
+ "prefer_related_applications": false,
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
