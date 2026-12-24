@@ -681,7 +681,7 @@ async function fromLink(s) { // ссылка вместо поиска
 }
 
 /* ===== Тексты: LRCLIB ===== */
-const LRC_H = { 'Lrclib-Client': 'Leotune 1.0 (https://yanvarrofficial.github.io/leotune)' }; let lrcHdr = true;
+const LRC_H = { 'Lrclib-Client': 'Leotune 1.0 (https://yanvarrofficial.github.io/LeoTune)' }; let lrcHdr = true;
 async function lrclib(path, opt) {
   try { const r = await fetch('https://lrclib.net/api/' + path, { ...(opt || {}), headers: { ...(lrcHdr ? LRC_H : {}), ...(opt && opt.headers || {}) } });
     if (r.status === 404) return null; const j = await r.json().catch(() => null); if (!r.ok) throw new Error('LRCLIB: ' + (j && (j.message || j.name) || r.status)); return j; }
@@ -1811,7 +1811,7 @@ $('gate').addEventListener('click', e => { const b = e.target.closest('[data-gt]
 $('v-set').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (b) gtAct(b.dataset.gt); });
 
 /* ===== Вместе с Leopulse: «слушает», отправка в чат, награды, комнаты ===== */
-const LT_BASE = 'https://yanvarrofficial.github.io/leotune/';
+const LT_BASE = 'https://yanvarrofficial.github.io/LeoTune/';
 const lpEnc = o => { try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } };
 const lpDec = x => { try { x = String(x).replace(/-/g, '+').replace(/_/g, '/'); while (x.length % 4) x += '='; const o = JSON.parse(decodeURIComponent(escape(atob(x)))); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
 const fs = () => window.firebase && firebase.firestore ? firebase.firestore() : null;
