@@ -67,7 +67,7 @@ textarea.inp{height:auto;padding:12px 14px;line-height:1.5}
   </section>
   <section id="v-lib" hidden>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px">
-    <label class="btn pri" for="fin" id="addf">Добавить свои песни</label><input type="file" id="fin" multiple accept="audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav,.lrc,.txt" hidden>
+    <label class="btn pri" for="fin" id="addf">Добавить свои песни</label><button class="btn" id="mymus">Моя музыка</button><input type="file" id="fin" multiple accept="audio/*,.mp3,.flac,.m4a,.ogg,.opus,.wav,.lrc,.txt" hidden>
    </div>
    <div class="hint" style="margin:4px 0">Можно выбрать сразу песни и файлы .lrc с текстами — они найдут друг друга по имени.</div>
    <div class="chips" id="lf"></div>
@@ -75,6 +75,7 @@ textarea.inp{height:auto;padding:12px 14px;line-height:1.5}
    <input class="inp" id="lq" type="search" placeholder="Поиск в медиатеке" autocomplete="off">
    <div id="lres"></div>
   </section>
+  <section id="v-room" hidden></section>
   <section id="v-set" hidden></section>
  </main>
 </div>
@@ -171,6 +172,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   <div id="ctl"><button class="ib" id="psh" aria-label="Перемешать"></button><button class="ib" id="ppv" aria-label="Предыдущая"></button><button id="pp" aria-label="Играть"></button><button class="ib" id="pnx" aria-label="Следующая"></button><button class="ib" id="prp" aria-label="Повтор"></button></div>
   <div id="pbar"><button class="btn" id="lbtn">Текст</button><button class="btn" id="bbtn">Буст 100%</button><button class="btn" id="ebtn">Изменить текст</button></div>
   <div id="lyw"></div>
+  <div id="qbar" hidden><span id="qbn"></span><button class="btn pri" data-q="go">Сделать</button><button class="btn" data-q="x">Отмена</button></div>
+  <div id="karb" hidden></div>
  </div>
 </div>
 
@@ -239,6 +242,35 @@ body.full .ll{font-size:28px}
  <div class="t2" style="white-space:normal;margin-top:6px">Для динамика убираю глубокий бас, который он всё равно не сыграет, и отдаю запас громкости середине.</div></div>
 </div></div>
 
+<style>
+#lytools{position:absolute;top:0;right:0;z-index:2;display:flex;gap:6px}#lytools .chip{height:30px;padding:0 12px;font-size:13px;background:var(--chip);color:var(--ink)}#lytools .chip.on2{background:var(--ac);color:#fff}
+.trl{font-size:15px;font-weight:600;color:var(--dim);margin:-6px 0 4px;line-height:1.3}
+.ll.sel{opacity:1!important;color:var(--ac)!important;background:none!important;-webkit-background-clip:initial;background-clip:initial;outline:2px dashed var(--ac);outline-offset:2px;border-radius:8px}
+#qbar,#karb{position:absolute;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 8px 30px #0008}
+#qbar{display:flex;align-items:center;gap:8px;background:var(--sf2);border-radius:14px;padding:6px 6px 6px 12px}#qbar span{flex:1;font-weight:700;font-size:14px}#qbar .btn{min-height:38px}
+#karb{display:flex;align-items:center;gap:8px;background:var(--sf2);border-radius:14px;padding:4px 6px 4px 12px}#karb input{flex:1}#karb .btn{min-height:38px;padding:0 12px}
+body.kar .ll{font-size:30px}body.kar .ll.cur{transform:scale(1.03)}
+.fly{position:fixed;bottom:30%;font-size:40px;z-index:70;pointer-events:none;animation:flyup 2.4s ease-out forwards}
+@keyframes flyup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-40px) scale(1.1)}100%{transform:translateY(-55vh) scale(1);opacity:0}}
+.rhero{text-align:center;padding:24px 8px 10px}.rhero h2{font-size:28px;margin:10px 0 6px;font-weight:800}.rico{width:84px;height:84px;margin:0 auto;border-radius:50%;background:var(--acs);color:var(--ac);display:grid;place-items:center}.rico svg{width:42px;height:42px}
+.wide{width:100%;margin-top:10px}.rjoin{display:flex;gap:8px;margin-top:12px}.rjoin .inp{flex:1}
+.rcode{text-align:center;padding:14px 0 6px}.rcode span{display:block;color:var(--dim);font-weight:600}.rcode b{display:block;font-size:56px;font-weight:800;letter-spacing:.12em;line-height:1.05;font-variant-numeric:tabular-nums}.rcode small{color:var(--dim)}
+.rbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}.rnow{display:flex;align-items:center;gap:12px;background:var(--sf);border-radius:14px;padding:8px}
+.rmem{display:flex;flex-wrap:wrap;gap:6px}.rmem .chip{color:var(--ink)}
+.rchat{max-height:38vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;background:var(--sf);border-radius:14px;padding:10px}.rmsg{background:var(--sf2);border-radius:12px;padding:6px 10px;align-self:flex-start;max-width:85%;font-size:15px}.rmsg b{display:block;font-size:12px;color:var(--ac)}.rmsg.me{align-self:flex-end;background:var(--acs)}
+.rreact{display:flex;justify-content:space-between;margin-top:8px}.rreact .ib{font-size:24px;background:var(--sf2)}
+.warn.hint{background:var(--acs);border-radius:10px;padding:8px 10px;margin:6px 0;color:var(--ink)}
+.moods{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.moods .chip{color:var(--ink)}.chip.hot{background:var(--ac);color:#fff!important}
+.mbig{text-align:center;margin:4px 0 12px}.mbig b{display:block;font-size:40px;font-weight:800;line-height:1.1}.mbig span{color:var(--dim)}
+.mrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mrow div{background:var(--sf2);border-radius:14px;padding:10px;text-align:center}.mrow b{display:block;font-size:26px;font-weight:800}.mrow span{font-size:12px;color:var(--dim)}
+.sbar{display:grid;grid-template-columns:3.4em 1fr 3.6em;gap:8px;align-items:center;font-size:12px;color:var(--dim);margin:3px 0}.sbar i{height:10px;border-radius:5px;background:var(--sf2);overflow:hidden}.sbar i b{display:block;height:100%;background:var(--ac);border-radius:5px}.sbar span:last-child{text-align:end}
+.mnum{width:28px;font-weight:800;color:var(--ac);text-align:center;flex:none}
+#story{position:fixed;inset:0;z-index:65;color:#fff;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 22px 22px;user-select:none}
+#sbars{display:flex;gap:4px}#sbars i{flex:1;height:3px;border-radius:2px;background:#ffffff40;overflow:hidden}#sbars b{display:block;height:100%;background:#fff}#sbars b.run{animation:sbar 5.2s linear forwards}@keyframes sbar{from{width:0}to{width:100%}}
+#sx{position:absolute;top:calc(26px + env(safe-area-inset-top));right:12px;color:#fff;font-size:22px}
+#sbody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px}#sbody small{font-size:16px;opacity:.8;font-weight:600}#sbody h2{font-size:40px;line-height:1.08;margin:0;font-weight:800}#sbody p{margin:0;font-size:18px;opacity:.9}
+.sbig{font-size:96px;font-weight:800;line-height:1;letter-spacing:-.03em}#sbody ol{margin:0;padding-left:1.2em;font-size:20px;display:flex;flex-direction:column;gap:10px}#sbody ol span{display:block;font-size:15px;opacity:.75}
+</style>
 <div id="dlg" class="bs" hidden><div role="dialog" aria-modal="true"><div style="display:flex;align-items:center;gap:8px"><h2 id="dt" style="flex:1"></h2><button class="ib" id="dx" aria-label="Закрыть"></button></div><div id="db"></div></div></div>
 
 <style>
@@ -278,6 +310,7 @@ body.full .ll{font-size:28px}
 body.gated #mini,body.gated #tabs{visibility:hidden}
 </style>
 <div id="gate" hidden><div class="gw"><div class="glogo" aria-hidden="true"></div><h1>Leotune</h1><div id="gb"></div></div></div>
+<div id="story" hidden><div id="sbars"></div><button class="ib" id="sx" aria-label="Закрыть">✕</button><div id="sbody"></div><div class="hint" style="position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff9">Нажмите справа — дальше, слева — назад</div></div>
 <div id="toast" role="status"></div>
 <audio id="au" preload="auto" playsinline></audio>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -337,7 +370,7 @@ class LeoBoost {
     this.ch = [new Chan(fs, X), new Chan(fs, X)];
     this.env = [0, 0, 0, 0]; this.gr = [0, 0, 0, 0];
     this.co = BANDS.map(b => ({ at: 1 - Math.exp(-1 / (b.at * fs)), re: 1 - Math.exp(-1 / (b.re * fs)) }));
-    this.boost = 1; this.target = 1; this.on = true; this.speaker = false; this.norm = true;
+    this.boost = 1; this.target = 1; this.on = true; this.kar = 0; this.speaker = false; this.norm = true;
     this.gs = 1 - Math.exp(-1 / (.06 * fs)); // сглаживание ручки буста
     // лимитер
     const L = this.L = Math.max(16, Math.round(.005 * fs)); this.ceil = Math.pow(10, -1 / 20);
@@ -354,6 +387,7 @@ class LeoBoost {
     if (!d) return;
     if ('boost' in d) this.target = Math.max(.05, Math.min(10, +d.boost || 1));
     if ('on' in d) this.on = !!d.on;
+    if ('kar' in d) this.kar = Math.max(0, Math.min(1, +d.kar || 0));
     if ('speaker' in d) this.speaker = !!d.speaker;
     if ('norm' in d) { this.norm = !!d.norm; if (!this.norm) this.ngT = 1; }
     if (d.reset) { this.sumP = 0; this.nP = 0; this.q4 = [0, 0, 0, 0]; this.qi = 0; this.acc = 0; this.cnt = 0; this.lufs = -99; }
@@ -382,6 +416,7 @@ class LeoBoost {
       l = ch[0].dc.run(l) * g0; r = ch[1].dc.run(r) * g0;
       if (this.speaker) { l = ch[0].spk.run(l); r = ch[1].spk.run(r); }
       const bl = ch[0].bands(l), br = ch[1].bands(r);
+      if (this.kar > 0) for (let b = 1; b < 3; b++) { const m = (bl[b] + br[b]) * .5 * (1 - this.kar * .96), sd = (bl[b] - br[b]) * .5; bl[b] = m + sd; br[b] = m - sd; } // караоке: голос обычно в центре
       let sl = 0, sr = 0;
       for (let b = 0; b < 4; b++) {
         const P = BANDS[b], x = Math.max(Math.abs(bl[b]), Math.abs(br[b]));
@@ -463,6 +498,8 @@ const I = { // иконки (24×24)
   dl: 'M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z',
   ok: 'M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L21 7.5l-1.4-1.4z',
   mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z',
+  people: 'M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm7.5 0a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zM1 20c0-3.3 3.6-6 8-6s8 2.7 8 6v1H1zm16.4-5.6c3.2.3 5.6 2.3 5.6 4.6v2h-4v-1c0-2.2-.6-4.1-1.6-5.6z',
+  share: 'M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z',
   close: 'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z',
   plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
 };
@@ -471,7 +508,7 @@ let toastT;
 function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2600); }
 
 /* настройки */
-const SET = Object.assign({ worker: 'https://leo-ai.bogdik990.workers.dev', lang: '', boost: 1, smart: true, norm: true, out: 'spk', srcs: ['audius', 'ia', 'yt', 'jam'], off: 0, warned: false, shuffle: false, rep: 0 },
+const SET = Object.assign({ worker: 'https://leo-ai.bogdik990.workers.dev', lang: '', boost: 1, smart: true, norm: true, out: 'spk', srcs: ['audius', 'ia', 'yt', 'jam'], off: 0, lis: true, stsync: true, warned: false, shuffle: false, rep: 0 },
   (() => { try { return JSON.parse(localStorage.getItem('lt_set') || '{}'); } catch (e) { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('lt_set', JSON.stringify(SET)); } catch (e) {} };
 const W = () => String(SET.worker || '').trim().replace(/\/+$/, '');
@@ -592,7 +629,7 @@ function fromName(name) { // «Исполнитель - Название.mp3»
 function fileDur(blob) { return new Promise(res => { const a = new Audio(), u = URL.createObjectURL(blob); let done = false; const fin = d => { if (done) return; done = true; URL.revokeObjectURL(u); res(isFinite(d) ? d : 0); }; a.preload = 'metadata'; a.onloadedmetadata = () => fin(a.duration); a.onerror = () => fin(0); setTimeout(() => fin(0), 8000); a.src = u; }); }
 
 /* ===== Источники музыки ===== */
-const SRC = { audius: 'Audius', ia: 'Архив', yt: 'YouTube', jam: 'Jamendo', ov: 'Openverse', dz: 'Deezer', file: 'Свой файл', url: 'Ссылка' };
+const SRC = { audius: 'Audius', ia: 'Архив', yt: 'YouTube', jam: 'Jamendo', ov: 'Openverse', dz: 'Deezer', q: 'Подборка', file: 'Свой файл', url: 'Ссылка' };
 async function jfetch(u, o) { if (W() && String(u).startsWith(W())) o = { ...(o || {}), headers: { ...(o && o.headers || {}), ...await authHdr() } };
   const r = await fetch(u, o); if (r.status === 402 && typeof lpRender === 'function') setTimeout(lpRender, 0); let j = null; try { j = await r.json(); } catch (e) {} if (!r.ok) throw new Error(j && j.error || ('ошибка ' + r.status)); return j; }
 async function wsearch(src, q) { if (!W()) throw new Error('не указан адрес воркера (Настройки)'); const j = await jfetch(W() + '/msearch?src=' + src + '&q=' + encodeURIComponent(q)); return j.items || []; }
@@ -780,7 +817,8 @@ async function ensureAudio() {
 }
 function applyBoost() {
   const b = SET.boost;
-  if (NODE) { NODE.port.postMessage({ boost: b, on: SET.smart, norm: SET.norm, speaker: SET.out === 'spk' }); PG.gain.value = SET.smart ? 1 : b; }
+  const kar = KR && KR.on ? KR.amt : 0;
+  if (NODE) { NODE.port.postMessage({ boost: SET.smart ? b : 1, on: SET.smart || kar > 0, norm: SET.norm && SET.smart, speaker: SET.out === 'spk' && SET.smart, kar }); PG.gain.value = SET.smart ? 1 : b; }
   else if (FB) { FB.g.gain.value = b; FB.c.ratio.value = SET.smart ? 10 : 1; PG.gain.value = SET.smart ? 1 : 1; }
   uiBoost();
 }
@@ -788,7 +826,7 @@ const E = {
   time() { return PL.mode === 'yt' ? (PL.yt && PL.yt.getCurrentTime ? PL.yt.getCurrentTime() || 0 : 0) : EL.currentTime || 0; },
   dur() { const d = PL.mode === 'yt' ? (PL.yt && PL.yt.getDuration ? PL.yt.getDuration() : 0) : EL.duration; return isFinite(d) && d > 0 ? d : (PL.t && PL.t.dur || 0); },
   paused() { if (PL.mode === 'yt') { const s = PL.yt && PL.yt.getPlayerState ? PL.yt.getPlayerState() : -1; return s !== 1 && s !== 3; } return EL.paused; },
-  play() { ensureAudio(); if (PL.mode === 'yt') { PL.yt && PL.yt.playVideo && PL.yt.playVideo(); return; } const p = EL.play(); if (p) p.catch(e => { if (e.name === 'NotAllowedError') toast('Нажмите ▶, чтобы включить звук'); }); },
+  play() { if (PL.pend != null && PL.t) { const p = PL.pend; PL.pend = null; load(PL.t, true).then(() => setTimeout(() => E.seek(p), 800)); return; } ensureAudio(); if (PL.mode === 'yt') { PL.yt && PL.yt.playVideo && PL.yt.playVideo(); return; } const p = EL.play(); if (p) p.catch(e => { if (e.name === 'NotAllowedError') toast('Нажмите ▶, чтобы включить звук'); }); },
   pause() { if (PL.mode === 'yt') { PL.yt && PL.yt.pauseVideo && PL.yt.pauseVideo(); return; } EL.pause(); },
   seek(t) { t = Math.max(0, t); if (PL.mode === 'yt') { PL.yt && PL.yt.seekTo && PL.yt.seekTo(t, true); return; } try { EL.currentTime = t; } catch (e) {} },
 };
@@ -816,12 +854,13 @@ async function playList(q, i) { PL.q = q.slice(); PL.i = i; await load(PL.q[i], 
 const isOff = () => navigator.onLine === false;
 const playable = t => !isOff() || t.src === 'file' || t.local; // что можно включить без интернета
 async function load(t, auto) {
-  if (!subOk()) { lpRender(); return; } // без входа и подписки музыка не играет
+  if (!subOk() && !roomGuestOk()) { lpRender(); return; } // без входа и подписки музыка не играет (в комнате друга — можно)
+  if (t.src === 'q') { toast('Ищу, где её послушать…'); if (!await resolveQ(t)) { toast('Не нашёл, где послушать «' + t.title + '»'); return; } renderLists(); }
   if (!playable(t)) { // без сети: пропускаем то, что не скачано
     const k = PL.q.findIndex((x, j) => j > PL.i && playable(x)); toast('Нет интернета — эта песня не скачана');
     if (k > 0) { PL.i = k; return load(PL.q[k], auto); } return;
   }
-  ensureAudio(); stopAll(); PL.t = t; PL.tried = 0; PL.noBoost = ''; LY.key = null; PL.auto = false;
+  ensureAudio(); stopAll(); PL.t = t; PL.tried = 0; PL.noBoost = ''; LY.key = null; PL.auto = false; PL.pend = null; LY.tr = null; try { stPlay(t); } catch (e) {}
   if (t.src === 'ia' && t.pack) { const list = await iaTracks(t).catch(e => { toast('Архив: ' + e.message); return []; }); if (!list.length) return toast('В этой записи нет mp3');
     PL.q.splice(PL.i, 1, ...list); return load(PL.q[PL.i], auto); }
   uiTrack(); openPlayerIfFirst();
@@ -857,6 +896,7 @@ for (const a of [au, au2]) {
   a.addEventListener('timeupdate', () => { if (a !== EL) return; tickMini(); if (!PL.auto && a.currentTime > 30 && PL.t) { PL.auto = true; autoSave(PL.t); } });
 }
 function next(auto) {
+  if (ROOM.id && !ROOM.host) { if (!auto) toast('Песни выбирает ведущий комнаты'); return; }
   if (!PL.q.length) return;
   if (auto && SET.rep === 2) { E.seek(0); E.play(); return; }
   let i = SET.shuffle && PL.q.length > 2 ? (PL.i + 1 + Math.floor(Math.random() * (PL.q.length - 1))) % PL.q.length : PL.i + 1;
@@ -864,7 +904,7 @@ function next(auto) {
   if (isOff()) { let k = i, n = 0; while (n++ < PL.q.length && !playable(PL.q[k])) k = (k + 1) % PL.q.length; if (!playable(PL.q[k])) { toast('Без интернета в очереди нечего играть'); uiPlay(); return; } i = k; }
   PL.i = i; load(PL.q[i], true);
 }
-function prev() { if (E.time() > 3 || PL.q.length < 2) { E.seek(0); return; } PL.i = (PL.i - 1 + PL.q.length) % PL.q.length; load(PL.q[PL.i], true); }
+function prev() { if (ROOM.id && !ROOM.host) return toast('Песни выбирает ведущий комнаты'); if (E.time() > 3 || PL.q.length < 2) { E.seek(0); return; } PL.i = (PL.i - 1 + PL.q.length) % PL.q.length; load(PL.q[PL.i], true); }
 function mediaMeta(t) {
   if (!('mediaSession' in navigator)) return;
   try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: typeof t.album === 'string' ? t.album : '', artwork: t.art ? [{ src: t.art, sizes: '512x512' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
@@ -902,14 +942,14 @@ function meter(m) {
 
 /* ===== Экраны: поиск, медиатека, настройки ===== */
 let LIB = [], SRES = [], VIEW = 'search', LF = 'all', SSRC = 'all';
-const TABS = { search: ['Поиск', 'search'], lib: ['Медиатека', 'lib'], set: ['Настройки', 'gear'] };
+const TABS = { search: ['Поиск', 'search'], lib: ['Медиатека', 'lib'], room: ['Вместе', 'people'], set: ['Настройки', 'gear'] };
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ORDER = ['search', 'lib', 'set'];
+const ORDER = ['search', 'lib', 'room', 'set'];
 function show(v) {
   const from = VIEW; VIEW = v; for (const k in TABS) $('v-' + k).hidden = k !== v;
   $('ttl').textContent = TABS[v][0];
   for (const b of $('tabs').children) if (b.dataset.v) b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false');
-  $('main').scrollTop = 0; if (v === 'set') renderSet(); if (v === 'lib') renderLib(from !== v);
+  $('main').scrollTop = 0; if (v === 'set') renderSet(); if (v === 'lib') renderLib(from !== v); if (v === 'room') renderRoom();
   tabInd(); if (from === v || RM()) return;
   const dir = ORDER.indexOf(v) > ORDER.indexOf(from) ? 1 : -1, ease = 'cubic-bezier(.2,.8,.2,1)';
   $('v-' + v).animate([{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: ease });
@@ -970,7 +1010,7 @@ function heroHTML(t) {
   return `${REC ? `<div class="recd">Узнал: «${esc(REC.title)}» — ${esc(REC.artist)}${REC.timecode ? ` <span class="hint">· играло с ${esc(REC.timecode)}</span>` : ''}</div>` : ''}<div class="hero"><button class="disc${cur && !E.paused() ? ' spin' : ''}" data-hp="1" aria-label="Играть"${t.art ? ` style="background-image:url('${esc(t.art)}')"` : ''}>${t.art ? '' : ic('note')}<span class="dplay">${ic(cur && !E.paused() ? 'pause' : 'play')}</span></button>
     <div class="ht">${esc(DT(t).title)}</div><div class="ha">${esc(DT(t).artist || '')}</div>
     <div class="hp"><span class="tag">${esc(SRC[t.src] || '')}</span>${t.pack ? 'запись архива' : t.prev ? 'отрывок 30 с из ' + fmt(t.full) : t.dur ? fmt(t.dur) : ''}${t.lrc ? ' · есть текст' : ''}</div>
-    <div class="hb"><button class="btn pri" data-hp="1">${ic(cur && !E.paused() ? 'pause' : 'play')}${cur && !E.paused() ? 'Пауза' : 'Слушать'}</button><button class="ib hfav${t.fav ? ' on' : ''}" data-hf="1" aria-label="${t.fav ? 'Убрать из избранного' : 'В избранное'}">${ic(t.fav ? 'heart' : 'heartO')}</button><button class="ib" data-hn="1" aria-label="Играть следующей">${ic('plus')}</button>${t.src === 'file' ? '' : `<button class="ib hdl${t.local ? ' on' : dlInfo(t).ok ? '' : ' no'}" data-hd="1" aria-label="${t.local ? 'Скачано' : 'Скачать в медиатеку'}">${ic(t.local ? 'ok' : 'dl')}</button>`}<button class="ib" data-m="s" data-i="${HI}" aria-label="Ещё">${ic('more')}</button></div><div class="hx">${t.prev || t.src !== 'yt' && W() ? `<button class="chip" data-hfull="1">${t.prev ? 'Слушать полностью' : 'Найти на YouTube'}</button>` : ''}<button class="chip" data-hwhere="1">Где ещё послушать</button></div></div>`;
+    <div class="hb"><button class="btn pri" data-hp="1">${ic(cur && !E.paused() ? 'pause' : 'play')}${cur && !E.paused() ? 'Пауза' : 'Слушать'}</button><button class="ib hfav${t.fav ? ' on' : ''}" data-hf="1" aria-label="${t.fav ? 'Убрать из избранного' : 'В избранное'}">${ic(t.fav ? 'heart' : 'heartO')}</button><button class="ib" data-hn="1" aria-label="Играть следующей">${ic('plus')}</button>${t.src === 'file' ? '' : `<button class="ib hdl${t.local ? ' on' : dlInfo(t).ok ? '' : ' no'}" data-hd="1" aria-label="${t.local ? 'Скачано' : 'Скачать в медиатеку'}">${ic(t.local ? 'ok' : 'dl')}</button>`}<button class="ib" data-m="s" data-i="${HI}" aria-label="Ещё">${ic('more')}</button></div><div class="hx">${t.prev || t.src !== 'yt' && W() ? `<button class="chip" data-hfull="1">${t.prev ? 'Слушать полностью' : 'Найти на YouTube'}</button>` : ''}<button class="chip" data-hwhere="1">Где ещё послушать</button><button class="chip" data-hshare="1">Отправить другу</button></div></div>`;
 }
 const DT = t => t.src === 'yt' ? cleanTA(t) : { title: t.title, artist: t.artist }; // для YouTube убираем «(Official Video)» и делим «Исполнитель - Песня»
 const covHTML = t => `<span class="cov"${t.art ? ` style="background-image:url('${esc(t.art)}')"` : ''}>${t.art ? '' : ic('note')}</span>`;
@@ -988,7 +1028,7 @@ function renderSrcs() {
 let SERR = [];
 function renderSres(anim) {
   const el = $('sres');
-  if (!SRES.length) { el.innerHTML = `<div class="empty"><b>Ничего не нашлось</b>${SERR.length ? esc(SERR.join('. ')) : 'Попробуйте написать по-другому или выбрать другой источник.'}</div>`; return; }
+  if (!SRES.length) { el.innerHTML = `<div class="empty"><b>Ничего не нашлось</b>${SERR.length ? esc(SERR.join('. ')) : 'Попробуйте написать по-другому или выбрать другой источник.'}</div>` + moodHTML(); return; }
   const show = SRES.map((t, i) => i).filter(i => !SET.dlOnly || canDl(SRES[i]) || SRES[i].pack); // записи архива проверяем, когда их откроют
   if (!show.length) { el.innerHTML = `<div class="empty"><b>Скачать здесь нечего</b>Среди найденного нет песен, которые авторы разрешили скачивать. Такие чаще всего есть в Jamendo, Openverse, Audius и Интернет-архиве — попробуйте другие слова${SSRC !== 'all' ? ' или источник «Все»' : ''}.</div><div style="text-align:center"><button class="btn" data-dlf="1">Показать все песни</button></div>`; return; }
   if (!show.includes(HI)) HI = show[pickHero(show.map(i => SRES[i]), SQ)];
@@ -1050,7 +1090,7 @@ async function toLib(t, fav) {
 function trackMenu(t, list, i) {
   const acts = [['play', 'Играть'], ['nextq', 'Играть следующей'], [t.inLib ? 'unlib' : 'lib', t.inLib ? 'Убрать из медиатеки' : 'В медиатеку'], ...(t.src === 'file' ? [] : t.local ? [['undl', 'Удалить скачанный файл']] : [['dl', dlInfo(t).ok ? 'Скачать в медиатеку' : 'Скачать — недоступно']]), ['fav', t.fav ? 'Убрать из избранного' : 'В избранное'], ['lyr', 'Текст песни'], ['info', 'Что умеет буст']];
   if (t.src === 'yt') acts.push(['open', 'Открыть на YouTube']); else if (W()) acts.splice(2, 0, ['full', t.prev ? 'Слушать полностью (YouTube)' : 'Найти на YouTube']);
-  acts.push(['where', 'Где ещё послушать']);
+  acts.push(['where', 'Где ещё послушать']); acts.splice(2, 0, ['share', 'Отправить в Leopulse'], ['room', ROOM.id ? 'Включить в комнате' : 'Слушать вместе']);
   dialog(t.title, `${t.lic ? `<div class="hint" style="margin-bottom:4px">Лицензия: ${/^https?:/.test(t.lic) ? `<a href="${esc(t.lic)}" target="_blank" rel="noopener" style="color:var(--ac)">${esc(licName(t.lic))}</a>` : esc(t.lic)}</div>` : ''}<div class="menu">${acts.map(([k, n]) => `<button class="row" data-a="${k}">${n}</button>`).join('')}</div>`, async a => {
     if (a === 'play') playList(list, i);
     else if (a === 'nextq') { PL.q.splice(PL.i + 1, 0, t); toast('Будет следующей'); }
@@ -1062,6 +1102,8 @@ function trackMenu(t, list, i) {
     else if (a === 'lyr') { if (PL.t !== t) await playList(list, i); openEditor(); }
     else if (a === 'info') boostOpen();
     else if (a === 'full') fullVersion(t);
+    else if (a === 'share') shareSong(t);
+    else if (a === 'room') { if (ROOM.id && !ROOM.host) return toast('Песни выбирает ведущий'), true; if (t.src === 'file') return toast('Свои файлы в комнате не играют — их нет у друзей', 3500), true; if (PL.t !== t) await playList(list, i); if (!ROOM.id) roomCreate(); else toast('Играет в комнате'); }
     else if (a === 'where') { setTimeout(() => whereElse(t), 30); return true; }
     else if (a === 'open') { const x = document.createElement('a'); x.href = 'https://www.youtube.com/watch?v=' + t.ref; x.target = '_blank'; x.rel = 'noopener'; x.click(); }
     return true;
@@ -1075,6 +1117,9 @@ function renderSet() {
   <button class="btn" id="schk" style="margin-top:10px">Проверить подключения</button><div id="schr" class="hint" style="margin-top:8px"></div>
   <div class="sec">Язык песен для распознавания</div>
   <div class="seg" id="slang">${[['', 'Авто'], ['ru', 'Русский'], ['en', 'English']].map(([k, n]) => `<button data-g="${k}" aria-pressed="${SET.lang === k}">${n}</button>`).join('')}</div>
+  <div class="sec">Leopulse</div>
+  <button class="sw" id="slis" role="switch" aria-checked="${SET.lis !== false}"><span class="meta"><span class="t1">Показывать, что я слушаю</span><span class="t2" style="white-space:normal">В вашем профиле Leopulse появится «🎵 Слушает: …» — друзья смогут включить ту же песню</span></span><span class="tg"></span></button>
+  <button class="sw" id="sstat" role="switch" aria-checked="${SET.stsync !== false}"><span class="meta"><span class="t1">Сохранять статистику в аккаунт</span><span class="t2" style="white-space:normal">Чтобы «Моя музыка» и итоги года не пропали при переустановке</span></span><span class="tg"></span></button>
   <div class="sec">Без интернета</div>
   <button class="sw" id="sautodl" role="switch" aria-checked="${!!SET.autodl}"><span class="meta"><span class="t1">Сохранять для офлайна само</span><span class="t2" style="white-space:normal">Песни, которые автор разрешил скачивать, сохраняются, когда вы их слушаете дольше 30 с или ставите ♥</span></span><span class="tg"></span></button>
   <div class="hint" style="margin:6px 0">Сколько места можно занять:</div>
@@ -1291,10 +1336,12 @@ function renderLy(msg) {
     return;
   }
   const L = LY.lines, gap = LY.synced && L.length && L[0].t > 4;
-  w.innerHTML = `<div id="ly" class="${LY.synced ? '' : 'plain'}">${gap ? '<button class="ll gap" data-i="-1">• • •</button>' : ''}${L.map((l, i) => `<button class="ll" data-i="${i}">${esc(l.text || '♪')}</button>`).join('')}
+  const TR = SET.tr && LY.tr && LY.tr.length === L.length ? LY.tr : null;
+  w.innerHTML = `<div id="lytools"><button class="chip${TR ? ' on2' : ''}" data-lyt="tr">Перевод</button>${LY.synced ? `<button class="chip${KR.on ? ' on2' : ''}" data-lyt="kar">Караоке</button>` : ''}</div><div id="ly" class="${LY.synced ? '' : 'plain'}${TR ? ' wtr' : ''}">${gap ? '<button class="ll gap" data-i="-1">• • •</button>' : ''}${L.map((l, i) => `<button class="ll" data-i="${i}">${esc(l.text || '♪')}</button>${TR && TR[i] && TR[i] !== l.text ? `<div class="trl">${esc(TR[i])}</div>` : ''}`).join('')}
     <div class="hint" style="margin-top:24px">${esc(LSRC[LY.src] || '')}${LY.synced ? '' : ' · без таймкодов: нажмите «Изменить текст», чтобы синхронизировать'}</div></div>
     ${LY.synced ? `<div id="lyoff"><button data-off="-0.25" aria-label="Текст раньше">−</button><span id="lyov">${offTxt()}</span><button data-off="0.25" aria-label="Текст позже">+</button></div>` : ''}`;
   const ly = $('ly'); for (const ev of ['touchstart', 'wheel', 'mousedown']) ly.addEventListener(ev, () => LY.userT = Date.now(), { passive: true });
+  lyPress(ly); if (QS.on) lyMark(); if (SET.tr && !TR && LY.lines.length && !LY.trBusy) { LY.trBusy = true; trLoad().finally(() => LY.trBusy = false); }
   LY.cur = -2;
 }
 const offTxt = () => { const o = PL.t && PL.t.off || 0; return o ? (o > 0 ? 'позже ' : 'раньше ') + Math.abs(o).toFixed(2) + ' с' : 'сдвиг'; };
@@ -1304,6 +1351,7 @@ function lyTick(now) {
   for (let k = 0; k < L.length; k++) { if (L[k].t + off <= now + .05) i = k; else break; }
   if (i === -1 && !(L.length && L[0].t > 4)) i = -2;
   const els = ly.querySelectorAll('.ll');
+  if (KR.mic) karTick(i);
   if (i !== LY.cur) {
     LY.cur = i;
     for (const e of els) { const k = +e.dataset.i; e.classList.toggle('cur', k === i); e.classList.toggle('done', k < i && k >= 0); }
@@ -1497,9 +1545,18 @@ async function publishLrc() {
       const nonce = await solvePow(ch.prefix, ch.target, n => { n0 = n; $('pbs').textContent = 'Решаю задачу-подпись… ' + (n / 1e6).toFixed(1) + ' млн попыток'; $('pbb').style.width = Math.min(95, n / 2e5) + '%'; });
       $('pbs').textContent = 'Отправляю…';
       await lrclib('publish', { method: 'POST', headers: { 'X-Publish-Token': ch.prefix + ':' + nonce, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      toast('Отправлено в LRCLIB. Спасибо!', 4000); return true;
+      toast('Отправлено в LRCLIB. Спасибо!', 4000); setTimeout(() => claimLrc(body), 4000); return true;
     } catch (e) { pb.innerHTML = `<div class="warn">Не получилось: ${esc(e.message)}</div>`; return false; }
   });
+}
+
+function lyPress(ly) { // долгое нажатие на строку — выбрать строки для карточки
+  let tm = 0, sx = 0, sy = 0, el = null;
+  ly.addEventListener('pointerdown', e => { const b = e.target.closest('.ll'); if (!b || +b.dataset.i < 0) return; el = b; sx = e.clientX; sy = e.clientY; clearTimeout(tm);
+    tm = setTimeout(() => { if (!el) return; LY.press = Date.now(); if (QS.on) quoteToggle(+el.dataset.i); else quoteStart(+el.dataset.i); el = null; }, 480); });
+  const cancel = e => { if (e && e.type === 'pointermove' && Math.hypot(e.clientX - sx, e.clientY - sy) < 10) return; clearTimeout(tm); el = null; };
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'pointermove']) ly.addEventListener(ev, cancel);
+  ly.addEventListener('contextmenu', e => { if (e.target.closest('.ll')) e.preventDefault(); });
 }
 
 /* ===== Запуск и обработчики ===== */
@@ -1524,6 +1581,8 @@ async function publishLrc() {
   const listClick = e => {
     const go = e.target.closest('[data-go]'); if (go) { LF = 'dl'; show('lib'); return; }
     const lp = e.target.closest('[data-lp]'); if (lp) { const L = LV.slice(); if (lp.dataset.lp === 'mix') for (let k = L.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [L[k], L[j]] = [L[j], L[k]]; } playList(L, 0); return; }
+    const md = e.target.closest('[data-mood]'); if (md) { doMood(md.dataset.mood); return; }
+    const hsh = e.target.closest('[data-hshare]'); if (hsh) { shareSong(SRES[HI]); return; }
     const hfu = e.target.closest('[data-hfull]'), hw = e.target.closest('[data-hwhere]'); if (hfu || hw) { const t = SRES[HI]; if (t) hfu ? fullVersion(t) : whereElse(t); return; }
     const hp = e.target.closest('[data-hp]'), hf = e.target.closest('[data-hf]'), hn = e.target.closest('[data-hn]'), hd = e.target.closest('[data-hd]');
     if (hp || hf || hn || hd) { const t = SRES[HI]; if (!t) return;
@@ -1546,6 +1605,8 @@ async function publishLrc() {
   $('v-set').addEventListener('change', e => { if (e.target.id === 'swk') { SET.worker = e.target.value.trim(); saveSet(); toast('Сохранено'); } });
   $('v-set').addEventListener('click', async e => {
     const g = e.target.closest('[data-g]'); if (g) { SET.lang = g.dataset.g; saveSet(); renderSet(); }
+    if (e.target.closest('#slis')) { SET.lis = SET.lis === false; saveSet(); renderSet(); if (SET.lis === false) lisClear(); }
+    if (e.target.closest('#sstat')) { SET.stsync = SET.stsync === false; saveSet(); renderSet(); if (SET.stsync !== false) stSync(true); }
     if (e.target.closest('#sautodl')) { SET.autodl = !SET.autodl; saveSet(); renderSet(); toast(SET.autodl ? 'Буду сохранять разрешённые песни для офлайна' : 'Автосохранение выключено'); }
     const lm = e.target.closest('[data-lim]'); if (lm) { SET.dlLimit = +lm.dataset.lim; limWarned = false; saveSet(); renderSet(); }
     if (e.target.id === 'schk') { SET.worker = $('swk').value.trim(); saveSet(); checkAll(); }
@@ -1569,6 +1630,9 @@ async function publishLrc() {
     const l = e.target.closest('.ll'), o = e.target.closest('[data-off]'), b = e.target.closest('[data-ly]');
     if (o) return shiftOff(+o.dataset.off);
     if (b) { if (b.dataset.ly === 'find') pickLyrics(false); else { openEditor(); if (b.dataset.ly === 'ai') setTimeout(() => edAct('ai'), 50); } return; }
+    const lt = e.target.closest('[data-lyt]'); if (lt) { if (lt.dataset.lyt === 'tr') trToggle(); else karSet(!KR.on); return; }
+    if (l && LY.press && Date.now() - LY.press < 400) return; // это было долгое нажатие
+    if (l && QS.on) { if (+l.dataset.i >= 0) quoteToggle(+l.dataset.i); return; }
     if (l && LY.synced) { const i = +l.dataset.i; E.seek(i < 0 ? 0 : LY.lines[i].t + (PL.t.off || 0)); LY.userT = 0; LY.cur = -2; if (E.paused()) E.play(); }
   });
 
@@ -1583,6 +1647,12 @@ async function publishLrc() {
   $('bnorm').onclick = () => { SET.norm = !SET.norm; saveSet(); applyBoost(); };
   $('bout').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { SET.out = b.dataset.o; saveSet(); applyBoost(); } };
 
+  // вместе, карточки, караоке, итоги
+  $('v-room').addEventListener('click', e => { const b = e.target.closest('[data-rm]'), r = e.target.closest('[data-rr]'); if (b && !b.disabled) roomAct(b.dataset.rm); else if (r) { roomSend('', r.dataset.rr); flyEmoji(r.dataset.rr); } });
+  $('qbar').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; if (b.dataset.q === 'go') quoteMake(); else quoteEnd(); });
+  $('karb').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'off') karSet(false); else if (KR.mic) micStop(); else micStart(); });
+  $('mymus').onclick = myMusic;
+  $('story').addEventListener('click', e => { if (e.target.closest('[data-sy]')) { storyShare(); return; } if (e.target.closest('#sx')) { storyClose(); return; } storyGo(e.clientX < innerWidth / 3 ? -1 : 1); });
   // диалог
   $('dx').onclick = closeDlg; $('dlg').onclick = e => { if (e.target === $('dlg')) closeDlg(); };
   $('db').addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b || !DLG) return; const gen = DG; const r = await DLG(b.dataset.a); if (r && gen === DG) closeDlg(); });
@@ -1635,7 +1705,7 @@ async function authHdr() { const u = window.firebase && firebase.auth && firebas
 function gate(state) {
   const g = $('gate'), b = $('gb');
   if (state === 'ok') { if (!g.hidden) { g.hidden = true; document.body.classList.remove('gated'); } return; }
-  if (state === 'pay' || state === 'login') { if (!E.paused()) E.pause(); }
+  if (state === 'pay' || state === 'login') { if (!E.paused()) E.pause(); if (ROOM.id && !ROOM.host && state === 'pay') {} }
   g.hidden = false; document.body.classList.add('gated');
   if (state === 'load') { b.innerHTML = `<p class="gt">Проверяю аккаунт Leopulse…</p>`; return; }
   if (state === 'err') { b.innerHTML = `<p class="gt">${esc(LP.err || 'Не получилось связаться с Leopulse')}</p><button class="btn pri" data-gt="retry">Попробовать ещё раз</button>`; return; }
@@ -1655,13 +1725,16 @@ function gate(state) {
     ${trial ? `<button class="gplan hot" data-gt="trial"><b>Первая неделя</b><span>бесплатно</span><small>один раз на аккаунт</small></button>` : ''}
     <button class="gplan${coins < LT_PRICE ? ' no' : ''}" data-gt="month"><b>Месяц</b><span>🪙 ${cfmt(LT_PRICE)}</span><small>${coins < LT_PRICE ? 'не хватает ' + cfmt(LT_PRICE - coins) + ' койнов' : 'спишем с баланса Leopulse'}</small></button>
     <p class="hint" style="margin-top:12px">Койны зарабатываются и покупаются в <a href="${LP_URL}" target="_blank" rel="noopener" style="color:var(--ac)">Leopulse</a>: ежедневные бонусы, кликер, кейсы.</p>
+    <form id="grj" class="rjoin" style="margin-top:14px"><input class="inp" id="grc" inputmode="numeric" maxlength="4" placeholder="Код комнаты друга" autocomplete="off"><button class="btn">Войти</button></form><div class="hint">В комнату друга с подпиской можно зайти бесплатно.</div>
     <div class="gerr" id="gpe"></div><button class="lnk" data-gt="out">Выйти из аккаунта</button>`;
+  { const f = $('grj'); if (f) f.onsubmit = e => { e.preventDefault(); roomJoinCode($('grc').value); }; }
 }
 function lpRender() {
   if (!LP.user) return gate('login');
   if (LP.wallet === undefined && !LP.owner) return gate('load');
   cacheSub();
-  if (subOk()) gate('ok'); else gate('pay');
+  if (subOk() || roomGuestOk()) { gate('ok'); if (!LP.routed) { LP.routed = true; setTimeout(() => { hashRoute(); if (!PL.t) resumeRestore(false); }, 300); } } else gate('pay');
+  if (ROOM.pend && LP.user && LP.user.getIdToken) { const id = ROOM.pend; ROOM.pend = null; roomJoinId(id); }
   if (VIEW === 'set') renderSet();
 }
 async function lpLogin() {
@@ -1715,7 +1788,7 @@ function ltInit() {
   const a = firebase.auth(); try { a.getRedirectResult().catch(() => {}); } catch (e) {}
   a.onAuthStateChanged(u => {
     if (!u) { if (LP.unsub) { LP.unsub(); LP.unsub = null; } LP.user = null; LP.wallet = undefined; LP.owner = false; try { localStorage.removeItem('lt_sub'); } catch (e) {} lpRender(); return; }
-    LP.user = u; LP.owner = !!(u.emailVerified && String(u.email || '').toLowerCase() === OWNER); LP.wallet = undefined; lpWatch(u); lpRender();
+    LP.user = u; LP.owner = !!(u.emailVerified && String(u.email || '').toLowerCase() === OWNER); LP.wallet = undefined; lpWatch(u); lpRender(); setTimeout(() => stSync(true), 2500);
   });
   setInterval(() => { if (LP.user && !subOk() && $('gate').hidden) lpRender(); }, 30000); // подписка закончилась прямо во время прослушивания
 }
@@ -1736,6 +1809,425 @@ async function gtAct(a) {
 }
 $('gate').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (b) gtAct(b.dataset.gt); });
 $('v-set').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (b) gtAct(b.dataset.gt); });
+
+/* ===== Вместе с Leopulse: «слушает», отправка в чат, награды, комнаты ===== */
+const LT_BASE = 'https://yanvarrofficial.github.io/leotune/';
+const lpEnc = o => { try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } };
+const lpDec = x => { try { x = String(x).replace(/-/g, '+').replace(/_/g, '/'); while (x.length % 4) x += '='; const o = JSON.parse(decodeURIComponent(escape(atob(x)))); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
+const fs = () => window.firebase && firebase.firestore ? firebase.firestore() : null;
+const myUid = () => LP.user && LP.user.uid;
+function trackMin(t) { // то, что можно передать другу: без файлов и без огромных картинок
+  const o = { src: t.src, ref: t.ref, title: t.title || '', artist: t.artist || '', dur: Math.round(t.dur || 0) };
+  if (t.url) o.url = t.url; if (t.album && typeof t.album === 'string') o.album = t.album; if (t.full) o.full = t.full; if (t.prev) o.prev = true; if (t.link) o.link = t.link;
+  if (t.art && (!/^data:/.test(t.art) || t.art.length < 90000)) o.art = t.art; return o;
+}
+const songPayload = t => ({ s: t.src, r: t.ref, u: t.url || '', t: DT(t).title, a: DT(t).artist || '', d: Math.round(t.dur || 0) });
+function fromPayload(o) { const t = { src: o.s, ref: o.r, url: o.u || undefined, title: o.t || 'Песня', artist: o.a || '', dur: +o.d || 0 }; if (t.src === 'dz') { t.prev = true; t.dur = 30; } if (!t.src || t.src === 'file') { t.src = 'q'; t.ref = (t.artist ? t.artist + ' — ' : '') + t.title; } return t; }
+
+/* --- открыть Leopulse с готовым сообщением --- */
+function openLP(payload) { const a = document.createElement('a'); a.href = LP_URL + '#lt=' + lpEnc(payload); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function shareSong(t) {
+  if (!t) return; if (t.src === 'file') return toast('Свои файлы отправить нельзя — их нет у друзей. Отправлю название и ссылку на поиск', 3500), openLP({ k: 'song', ...songPayload({ ...t, src: 'q', ref: '' }) });
+  openLP({ k: 'song', ...songPayload(t) }); toast('Открываю Leopulse — выберите чат');
+}
+
+/* --- «Слушает» в профиле Leopulse --- */
+let lisAt = 0, lisKey = '';
+function lisWrite(force) {
+  const db = fs(), uid = myUid(); if (!db || !uid || SET.lis === false || !LP.user.getIdToken) return;
+  const t = PL.t; if (!t || E.paused()) return; const key = t.src + ':' + t.ref;
+  if (!force && key === lisKey && Date.now() - lisAt < 4.5 * 60e3) return;
+  lisKey = key; lisAt = Date.now(); const d = DT(t);
+  const lis = { t: String(d.title || '').slice(0, 120), a: String(d.artist || '').slice(0, 80), s: t.src, r: t.src === 'file' ? '' : String(t.ref || '').slice(0, 300), u: t.url ? String(t.url).slice(0, 400) : '', d: Math.round(t.dur || 0), at: Date.now() };
+  if (ROOM.id) { lis.room = ROOM.id; lis.code = ROOM.code; }
+  db.doc('people/' + uid).update({ lis }).catch(e => console.warn('lis', e));
+}
+function lisClear() { const db = fs(), uid = myUid(); if (db && uid && lisAt) { lisAt = 0; lisKey = ''; db.doc('people/' + uid).update({ lis: null }).catch(() => {}); } }
+
+/* --- награды в койнах (начисляет воркер) --- */
+const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let dayBusy = false;
+async function claimDay() {
+  if (dayBusy || !LP.user || !subOk() || LP.owner && !(ltUntil() > Date.now())) return;
+  const k = 'lt_day_' + myUid(); if (localStorage.getItem(k) === todayKey()) return;
+  dayBusy = true;
+  try { const j = await jfetch(W() + '/coins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act: 'ltday' }) });
+    localStorage.setItem(k, todayKey()); if (j && j.got) toast('🪙 +' + j.got + ' койнов за музыку сегодня · серия ' + j.streak + ' ' + plural(j.streak, 'день', 'дня', 'дней'), 4500); }
+  catch (e) { if (/402|подписк/.test(e.message)) localStorage.setItem(k, todayKey()); console.warn('ltday', e); }
+  dayBusy = false;
+}
+async function claimLrc(b, tries) {
+  try { const j = await jfetch(W() + '/coins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act: 'ltlrc', t: b.trackName, a: b.artistName, d: b.duration }) });
+    if (j && j.got) toast('🪙 +' + j.got + ' койнов за текст в LRCLIB. Спасибо!', 4000); }
+  catch (e) { if (/пока не показывает/.test(e.message) && (tries || 0) < 2) setTimeout(() => claimLrc(b, (tries || 0) + 1), 20000); else if (!/402/.test(e.message)) toast('Награда за текст: ' + e.message, 4000); }
+}
+
+/* --- комнаты: слушаем вместе --- */
+var ROOM = { id: null, host: false, d: null, code: '', unsub: null, munsub: null, msgs: [], off: 0, joinedAt: 0, loading: null, sig: '', lastPush: 0, lastPos: 0, lastAt: 0, pend: null };
+const roomGuestOk = () => !!(ROOM.id && !ROOM.host && ROOM.d && ROOM.d.open);
+const sNow = () => Date.now() + ROOM.off;
+async function clockSync() {
+  const db = fs(), uid = myUid(); if (!db || !uid) return;
+  try { const ref = db.doc('ltclock/' + uid), t0 = Date.now(); await ref.set({ t: firebase.firestore.FieldValue.serverTimestamp() }); const t1 = Date.now();
+    const x = await ref.get(), v = x.exists ? x.data().t : null, st = v && v.toMillis ? v.toMillis() : Number(v) || (t0 + t1) / 2; ROOM.off = Math.round(st - (t0 + t1) / 2); } catch (e) { ROOM.off = 0; }
+}
+async function roomCreate() {
+  if (!subOk()) return toast('Создать комнату можно с подпиской LeoTune — а войти в чужую можно и без неё', 4000);
+  const db = fs(); if (!db) return toast('Нет связи с Leopulse'); if (ROOM.id) return show('room');
+  await clockSync(); let code = '';
+  for (let k = 0; k < 6; k++) { code = String(1000 + Math.floor(Math.random() * 9000)); try { const q = await db.collection('ltrooms').where('code', '==', code).where('open', '==', true).limit(1).get(); if (q.empty) break; } catch (e) { break; } }
+  const t = PL.t && PL.t.src !== 'file' ? trackMin(PL.t) : null;
+  const d = { host: myUid(), hn: LP.name || 'Ведущий', code, open: true, at: Date.now(), hb: sNow(), t, pos: t ? E.time() : 0, ts: sNow(), play: !!t && !E.paused(), members: { [myUid()]: { n: LP.name || 'Ведущий', at: Date.now() } } };
+  try { const ref = db.collection('ltrooms').doc(); await ref.set(d); roomEnter(ref.id, true); toast('Комната ' + code + ' открыта — пригласите друзей', 3500); }
+  catch (e) { toast('Не получилось создать комнату: ' + String(e && (e.code || e.message) || e).slice(0, 60)); }
+}
+async function roomJoinCode(code) {
+  code = String(code || '').replace(/\D/g, '').slice(0, 4); if (code.length !== 4) return toast('Код комнаты — 4 цифры');
+  const db = fs(); if (!db || !LP.user) return toast('Сначала войдите через Leopulse');
+  try { const q = await db.collection('ltrooms').where('code', '==', code).where('open', '==', true).limit(5).get();
+    const doc = q.docs.sort((a, b) => (b.data().at || 0) - (a.data().at || 0))[0]; if (!doc) return toast('Комнаты с таким кодом нет');
+    await roomJoinId(doc.id); } catch (e) { toast('Не получилось войти: ' + String(e && (e.code || e.message) || e).slice(0, 60)); }
+}
+async function roomJoinId(id) {
+  const db = fs(); if (!db || !LP.user) { ROOM.pend = id; return; }
+  if (ROOM.id === id) return show('room'); if (ROOM.id) await roomLeave(true);
+  try { const ref = db.doc('ltrooms/' + id), x = await ref.get(); if (!x.exists || !x.data().open) return toast('Эта комната уже закрыта');
+    if (x.data().host === myUid()) return roomEnter(id, true);
+    await clockSync(); await ref.update({ ['members.' + myUid()]: { n: LP.name || 'Гость', at: Date.now() } }); ensureAudio(); roomEnter(id, false);
+    toast('Вы в комнате ' + x.data().code + ' — музыку выбирает ' + (x.data().hn || 'ведущий'), 3500);
+  } catch (e) { toast('Не получилось войти в комнату: ' + String(e && (e.code || e.message) || e).slice(0, 60)); }
+}
+function roomEnter(id, host) {
+  const db = fs(); ROOM.id = id; ROOM.host = host; ROOM.joinedAt = Date.now(); ROOM.msgs = []; ROOM.sig = ''; ROOM.d = null;
+  const ref = db.doc('ltrooms/' + id);
+  ROOM.unsub = ref.onSnapshot(s => {
+    if (!s.exists || !s.data().open) { const was = ROOM.id; roomCleanup(); if (was) { toast(host ? 'Комната закрыта' : 'Ведущий закрыл комнату', 3500); lpRender(); renderRoom(); } return; }
+    ROOM.d = s.data(); ROOM.code = ROOM.d.code; if (!host) roomApply(); renderRoom(); lpRender();
+  }, e => console.warn('room', e));
+  ROOM.munsub = ref.collection('m').orderBy('at', 'desc').limit(40).onSnapshot(s => {
+    const prev = new Set(ROOM.msgs.map(m => m.id)); ROOM.msgs = s.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
+    for (const m of ROOM.msgs) if (!prev.has(m.id) && m.r && m.at > ROOM.joinedAt - 2000) flyEmoji(m.r);
+    renderRoomChat();
+  }, () => {});
+  lisWrite(true); show('room'); renderRoom();
+}
+function roomCleanup() { if (ROOM.unsub) ROOM.unsub(); if (ROOM.munsub) ROOM.munsub(); Object.assign(ROOM, { id: null, host: false, d: null, code: '', unsub: null, munsub: null, msgs: [], loading: null }); }
+async function roomLeave(quiet) {
+  const db = fs(), id = ROOM.id, host = ROOM.host; if (!id) return;
+  if (!quiet && !await confirmBox(host ? 'Закрыть комнату? Друзья перестанут слушать вместе с вами.' : 'Выйти из комнаты?', host ? 'Закрыть' : 'Выйти')) return;
+  roomCleanup(); try { const ref = db.doc('ltrooms/' + id); if (host) await ref.update({ open: false }); else await ref.update({ ['members.' + myUid()]: firebase.firestore.FieldValue.delete() }); } catch (e) {}
+  if (!host && !subOk()) E.pause(); lpRender(); renderRoom(); lisWrite(true);
+}
+function roomHostTick() { // ведущий: сообщаем, что играет, когда что-то меняется, и раз в 10 с
+  if (!ROOM.id || !ROOM.host || !ROOM.d) return; const db = fs(); const t = PL.t && PL.t.src !== 'file' ? PL.t : null;
+  const key = t ? t.src + ':' + t.ref : PL.t ? 'file' : '', play = !!t && !E.paused(), pos = t ? E.time() : 0, now = Date.now();
+  const expect = ROOM.lastPos + (ROOM.sig.endsWith('|1') ? (now - ROOM.lastAt) / 1000 : 0), sig = key + '|' + (play ? 1 : 0);
+  if (sig === ROOM.sig && Math.abs(pos - expect) < 1.5 && now - ROOM.lastPush < 10000) return;
+  const up = { pos, ts: sNow(), play, hb: sNow() }; if (sig.split('|')[0] !== ROOM.sig.split('|')[0]) up.t = t ? trackMin(t) : null;
+  ROOM.sig = sig; ROOM.lastPos = pos; ROOM.lastAt = now; ROOM.lastPush = now;
+  db.doc('ltrooms/' + ROOM.id).update(up).catch(e => console.warn('room push', e));
+}
+function roomApply(force) { // гость: догоняем ведущего
+  const d = ROOM.d; if (!d || ROOM.host || !ROOM.id) return; const t = d.t;
+  if (!t) { if (!E.paused()) E.pause(); return; }
+  const key = t.src + ':' + t.ref;
+  if (!PL.t || PL.t.src + ':' + PL.t.ref !== key) { if (ROOM.loading === key) return; ROOM.loading = key; PL.q = [{ ...t }]; PL.i = 0;
+    load(PL.q[0], d.play).finally(() => { setTimeout(() => { ROOM.loading = null; roomApply(true); }, 700); }); return; }
+  if (ROOM.loading) return;
+  const target = d.pos + (d.play ? (sNow() - d.ts) / 1000 : 0), du = E.dur();
+  if (d.play && E.paused()) E.play(); if (!d.play && !E.paused()) E.pause();
+  if (du > 0 && Math.abs(E.time() - target) > (force ? .35 : .7)) E.seek(Math.max(0, Math.min(target, du - .3)));
+}
+setInterval(() => { if (!ROOM.id) return; if (ROOM.host) roomHostTick(); else roomApply(); const hb = ROOM.d && ROOM.d.hb; const w = $('rhost'); if (w && !ROOM.host) w.hidden = !(hb && sNow() - hb > 45000); }, 1200);
+async function roomSend(x, r) {
+  const db = fs(); if (!ROOM.id || !db) return; x = String(x || '').trim().slice(0, 200); if (!x && !r) return;
+  try { await db.collection('ltrooms').doc(ROOM.id).collection('m').doc().set({ u: myUid(), n: String(LP.name || 'Слушатель').slice(0, 40), x, r: r || '', at: Date.now() }); }
+  catch (e) { toast('Не отправилось'); }
+}
+function flyEmoji(e) {
+  if (RM()) return; for (let k = 0; k < 3; k++) { const s = document.createElement('span'); s.className = 'fly'; s.textContent = e; s.style.left = (30 + Math.random() * 40) + '%'; s.style.animationDelay = (k * .15) + 's'; document.body.appendChild(s); setTimeout(() => s.remove(), 2600); }
+}
+const REACT = ['🔥', '❤️', '😂', '👏', '😮', '🕺'];
+function renderRoom() {
+  const el = $('v-room'); if (!el) return;
+  if (!ROOM.id) {
+    el.innerHTML = `<div class="rhero"><div class="rico">${ic('people')}</div><h2>Слушайте вместе</h2><p class="hint">Создайте комнату: друзья из Leopulse услышат ту же песню в ту же секунду, увидят текст и смогут писать в чат. Заходить можно и без подписки — она нужна только тому, кто создаёт комнату.</p></div>
+      <button class="btn pri wide" data-rm="create"${subOk() ? '' : ' disabled'}>Создать комнату</button>${subOk() ? '' : '<div class="hint" style="text-align:center;margin-top:6px">Создать комнату можно с подпиской LeoTune</div>'}
+      <form id="rjf" class="rjoin"><input class="inp" id="rjc" inputmode="numeric" maxlength="4" placeholder="Код из 4 цифр" autocomplete="off"><button class="btn">Войти</button></form>`;
+    const f = $('rjf'); if (f) f.onsubmit = e => { e.preventDefault(); roomJoinCode($('rjc').value); }; return;
+  }
+  const d = ROOM.d || {}, mem = Object.entries(d.members || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)), t = d.t;
+  el.innerHTML = `<div class="rcode"><span>Комната</span><b>${esc(d.code || ROOM.code || '····')}</b><small>${ROOM.host ? 'Вы ведущий — включайте что угодно, у всех заиграет то же' : 'Музыку выбирает ' + esc(d.hn || 'ведущий')}</small></div>
+    <div class="hint warn" id="rhost" hidden>Ведущий давно не на связи — музыка может отставать</div>
+    <div class="rbtns"><button class="btn pri" data-rm="invite">Пригласить в Leopulse</button><button class="btn" data-rm="copy">Скопировать код</button></div>
+    <div class="sec">Сейчас играет</div>
+    <div class="rnow">${t ? `${covHTML(t)}<span class="meta"><span class="t1">${esc(DT(t).title)}</span><span class="t2">${esc(DT(t).artist || SRC[t.src] || '')}${d.play ? '' : ' · пауза'}</span></span>${ROOM.host ? '' : `<button class="ib" data-rm="open" aria-label="Открыть плеер">${ic('play')}</button>`}` : `<span class="hint">${d.t === null && ROOM.host ? 'Включите любую песню — свои файлы в комнате не играют, их нет у друзей' : 'Пока тишина'}</span>`}</div>
+    <div class="sec">Слушают · ${mem.length}</div><div class="rmem">${mem.map(([u, m]) => `<span class="chip">${u === d.host ? '👑 ' : ''}${esc(m.n || 'Гость')}${u === myUid() ? ' (вы)' : ''}</span>`).join('')}</div>
+    <div class="sec">Чат</div><div id="rchat" class="rchat"></div>
+    <div class="rreact">${REACT.map(e => `<button class="ib" data-rr="${e}" aria-label="Реакция ${e}">${e}</button>`).join('')}</div>
+    <form id="rmf" class="rjoin"><input class="inp" id="rmx" maxlength="200" placeholder="Сообщение" autocomplete="off"><button class="btn pri">Отправить</button></form>
+    <button class="lnk" data-rm="leave" style="display:block;margin:16px auto 0">${ROOM.host ? 'Закрыть комнату' : 'Выйти из комнаты'}</button>`;
+  $('rmf').onsubmit = e => { e.preventDefault(); const x = $('rmx'); roomSend(x.value); x.value = ''; };
+  renderRoomChat();
+}
+function renderRoomChat() {
+  const c = $('rchat'); if (!c) return; const L = ROOM.msgs.filter(m => m.x);
+  c.innerHTML = L.length ? L.map(m => `<div class="rmsg${m.u === myUid() ? ' me' : ''}"><b>${esc(m.n || '')}</b>${esc(m.x)}</div>`).join('') : '<div class="hint">Напишите что-нибудь или пошлите реакцию — она пролетит у всех по экрану</div>';
+  c.scrollTop = c.scrollHeight;
+}
+async function roomAct(a) {
+  if (a === 'create') roomCreate();
+  else if (a === 'invite') { if (!ROOM.id) return; openLP({ k: 'room', id: ROOM.id, code: ROOM.code, t: ROOM.d && ROOM.d.t ? DT(ROOM.d.t).title : '' }); toast('Открываю Leopulse — выберите, кого позвать'); }
+  else if (a === 'copy') { try { await navigator.clipboard.writeText('Слушаем вместе в LeoTune — код комнаты ' + ROOM.code + '\n' + LT_BASE + '#room=' + lpEnc({ id: ROOM.id, code: ROOM.code })); toast('Скопировано'); } catch (e) { toast('Код: ' + ROOM.code, 4000); } }
+  else if (a === 'leave') roomLeave();
+  else if (a === 'open') openPlayer();
+}
+
+/* ===== Тексты: перевод, карточки-цитаты, караоке ===== */
+const TRC = new Map(); // перевод в памяти для песен не из медиатеки
+const trKey = t => t ? t.src + ':' + t.ref : '';
+const isRu = lines => { const L = lines.filter(x => x && x.trim()); if (!L.length) return true; return L.filter(x => /[а-яё]/i.test(x)).length / L.length > .6; };
+async function trToggle() {
+  SET.tr = !SET.tr; saveSet();
+  if (SET.tr) await trLoad(); else { LY.tr = null; renderLy(); }
+}
+async function trLoad() {
+  const t = PL.t; if (!t || !LY.lines) return; const lines = LY.lines.map(l => l.text || '');
+  if (isRu(lines)) { LY.tr = null; renderLy(); return toast('Текст уже на русском'); }
+  const k = trKey(t), sig = lines.length + '|' + lines[0];
+  const have = t.tr && t.trs === sig ? t.tr : TRC.get(k + '|' + sig); if (have) { LY.tr = have; renderLy(); return; }
+  toast('Перевожу текст…', 20000);
+  try { const d = DT(t), j = await jfetch(W() + '/mtr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines, t: d.title, a: d.artist }) });
+    if (!Array.isArray(j.lines) || j.lines.length !== lines.length) throw new Error('перевод не совпал по строкам');
+    TRC.set(k + '|' + sig, j.lines); if (PL.t === t) { LY.tr = j.lines; renderLy(); } toast('Перевод готов', 1500);
+    if (t.inLib) { t.tr = j.lines; t.trs = sig; DB.put(t).catch(() => {}); }
+  } catch (e) { toast('Перевод: ' + e.message, 4000); SET.tr = false; saveSet(); renderLy(); }
+}
+
+/* --- карточки-цитаты: долгое нажатие на строку → выбор строк → картинка --- */
+var QS = { on: false, sel: new Set(), style: 'cover' };
+function quoteStart(i) { QS.on = true; QS.sel = new Set([i]); lyMark(); qbar(); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} }
+function quoteToggle(i) { if (QS.sel.has(i)) QS.sel.delete(i); else if (QS.sel.size < 6) QS.sel.add(i); else toast('Не больше 6 строк'); if (!QS.sel.size) return quoteEnd(); lyMark(); qbar(); }
+function quoteEnd() { QS.on = false; QS.sel.clear(); lyMark(); qbar(); }
+function lyMark() { document.querySelectorAll('#ly .ll').forEach(e => e.classList.toggle('sel', QS.on && QS.sel.has(+e.dataset.i))); }
+function qbar() { const b = $('qbar'); if (!b) return; b.hidden = !QS.on; if (QS.on) $('qbn').textContent = 'Карточка · ' + QS.sel.size + ' ' + plural(QS.sel.size, 'строка', 'строки', 'строк'); }
+function wrapText(x, text, maxW) { const out = []; for (const para of String(text).split('\n')) { let line = ''; for (const w of para.split(/\s+/)) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); } return out; }
+const loadImgC = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 6000); });
+async function drawQuote(lines, t, style) {
+  try { await document.fonts.load('800 60px Manrope'); await document.fonts.load('600 30px Manrope'); } catch (e) {}
+  const W2 = 1080, H2 = 1350, c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d');
+  const im = await loadImgC(t.art); let ink = '#fff', sub = 'rgba(255,255,255,.72)';
+  if (style === 'cover' && im) {
+    const k = Math.max(W2 / im.width, H2 / im.height); try { x.filter = 'blur(42px) saturate(1.3)'; } catch (e) {}
+    x.drawImage(im, (W2 - im.width * k) / 2 - 60, (H2 - im.height * k) / 2 - 60, im.width * k + 120, im.height * k + 120); x.filter = 'none';
+    x.fillStyle = 'rgba(10,8,12,.5)'; x.fillRect(0, 0, W2, H2);
+  } else if (style === 'paper') { x.fillStyle = '#f6f1e8'; x.fillRect(0, 0, W2, H2); ink = '#1a1614'; sub = 'rgba(26,22,20,.6)'; }
+  else { const g = x.createLinearGradient(0, 0, W2, H2); g.addColorStop(0, '#ff6a45'); g.addColorStop(1, '#7a1d0e'); x.fillStyle = g; x.fillRect(0, 0, W2, H2); }
+  // кавычка и строки
+  x.fillStyle = style === 'paper' ? '#e8461f' : 'rgba(255,255,255,.35)'; x.font = '800 220px Manrope, system-ui, sans-serif'; x.fillText('“', 70, 290);
+  let fsz = 64; let L = []; for (; fsz >= 40; fsz -= 4) { x.font = `800 ${fsz}px Manrope, system-ui, sans-serif`; L = wrapText(x, lines.join('\n'), W2 - 180); if (L.length * fsz * 1.22 <= 720) break; }
+  if (L.length * fsz * 1.22 > 760) { L = L.slice(0, Math.floor(760 / (fsz * 1.22))); L[L.length - 1] += '…'; }
+  x.fillStyle = ink; x.textBaseline = 'top'; let y = 330 + Math.max(0, (720 - L.length * fsz * 1.22) / 2);
+  for (const l of L) { x.fillText(l, 90, y); y += fsz * 1.22; }
+  // подпись: обложка, название, исполнитель, логотип
+  const by = H2 - 230, d = DT(t);
+  if (im) { x.save(); x.beginPath(); x.roundRect ? x.roundRect(90, by, 130, 130, 22) : x.rect(90, by, 130, 130); x.clip(); x.drawImage(im, 90, by, 130, 130); x.restore(); }
+  const tx = im ? 250 : 90; x.fillStyle = ink; x.font = '800 40px Manrope, system-ui, sans-serif'; x.fillText(trunc(x, d.title, W2 - tx - 90), tx, by + 18);
+  x.fillStyle = sub; x.font = '600 32px Manrope, system-ui, sans-serif'; x.fillText(trunc(x, d.artist || '', W2 - tx - 90), tx, by + 72);
+  x.fillStyle = sub; x.font = '700 26px Manrope, system-ui, sans-serif'; x.textAlign = 'right'; x.fillText('Leotune', W2 - 90, 90); x.textAlign = 'left';
+  const bars = [.3, .52, .72, .46, .26]; bars.forEach((h, i) => { x.fillStyle = style === 'paper' ? '#e8461f' : '#fff'; const bh = 40 * h; x.fillRect(W2 - 90 - 150 + i * 9, 103 - bh / 2, 5, bh); });
+  return c;
+}
+function trunc(x, s, w) { s = String(s || ''); if (x.measureText(s).width <= w) return s; while (s.length && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+async function quoteMake() {
+  const t = PL.t; if (!t || !LY.lines) return; const lines = [...QS.sel].sort((a, b) => a - b).map(i => LY.lines[i] && LY.lines[i].text).filter(Boolean);
+  if (!lines.length) return; const show2 = async () => {
+    const c = await drawQuote(lines, t, QS.style); const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const url = URL.createObjectURL(blob); QS.blob = blob;
+    dialog('Карточка', `<img src="${url}" alt="Карточка со строками песни" style="width:100%;border-radius:14px;display:block">
+      <div class="seg" style="margin-top:10px">${[['cover', 'Обложка'], ['fire', 'Огонь'], ['paper', 'Бумага']].map(([k, n]) => `<button data-a="st:${k}" aria-pressed="${QS.style === k}">${n}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-a="share">Поделиться</button><button class="btn" data-a="save">Сохранить</button></div>`, async a => {
+      if (a == null) { URL.revokeObjectURL(url); return true; }
+      if (a.startsWith('st:')) { QS.style = a.slice(3); URL.revokeObjectURL(url); show2(); return false; }
+      const name = ('leotune ' + DT(t).title).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.png';
+      if (a === 'share') { const f = new File([QS.blob], name, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: DT(t).title + (DT(t).artist ? ' — ' + DT(t).artist : '') }); } catch (e) {} return false; }
+        a = 'save'; toast('Поделиться отсюда нельзя — сохраняю картинку'); }
+      if (a === 'save') { const l = document.createElement('a'); l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); toast('Сохранено'); }
+      return false; });
+  };
+  quoteEnd(); show2();
+}
+
+/* --- караоке: приглушаем голос, подсвечиваем слова, слушаем микрофон --- */
+var KR = { on: false, amt: .85, mic: null, an: null, buf: null, floor: .004, line: -1, fr: 0, vo: 0, hits: 0, total: 0 };
+function karSet(on) {
+  KR.on = on; document.body.classList.toggle('kar', on); document.body.classList.toggle('full', on || document.body.classList.contains('full'));
+  applyBoost(); if (!on) micStop(true); renderLy(); karBar();
+  if (on && (PL.mode === 'yt' || PL.noBoost)) toast('Голос можно приглушить только там, где работает буст. На YouTube текст будет, а голос — нет', 4500);
+}
+function karBar() {
+  const b = $('karb'); if (!b) return; b.hidden = !KR.on; if (!KR.on) return;
+  b.innerHTML = `<span class="hint">Голос</span><input type="range" id="kamt" min="0" max="100" value="${Math.round(KR.amt * 100)}" aria-label="Насколько приглушить голос"><button class="btn${KR.mic ? ' pri' : ''}" data-k="mic">${KR.mic ? '🎤 ' + (KR.total ? Math.round(KR.hits / KR.total * 100) + '%' : 'слушаю') : '🎤 Петь'}</button><button class="ib" data-k="off" aria-label="Выйти из караоке">${ic('close')}</button>`;
+  const r = $('kamt'); r.style.setProperty('--v', r.value + '%'); r.oninput = () => { KR.amt = r.value / 100; r.style.setProperty('--v', r.value + '%'); applyBoost(); };
+}
+async function micStart() {
+  try { ensureAudio(); const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const src = AC.createMediaStreamSource(st), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
+    Object.assign(KR, { mic: st, an, buf: new Float32Array(an.fftSize), floor: .004, line: -1, fr: 0, vo: 0, hits: 0, total: 0 });
+    toast('Пойте! Лучше в наушниках — так микрофон слышит только вас', 3500); karBar();
+  } catch (e) { toast('Нет доступа к микрофону'); }
+}
+function micStop(quiet) {
+  if (!KR.mic) return; KR.mic.getTracks().forEach(x => x.stop()); const sc = KR.total ? Math.round(KR.hits / KR.total * 100) : null; KR.mic = null; KR.an = null;
+  if (!quiet && sc != null) toast('Ваш результат: ' + sc + '% строк спето вовремя' + (sc >= 80 ? ' — отлично!' : sc >= 50 ? ' — неплохо!' : ''), 5000); karBar();
+}
+function karTick(i) { // вызывается из подсветки текста на каждом кадре
+  if (!KR.mic || !KR.an) return; KR.an.getFloatTimeDomainData(KR.buf); let s = 0; for (let k = 0; k < KR.buf.length; k++) s += KR.buf[k] * KR.buf[k];
+  const rms = Math.sqrt(s / KR.buf.length); KR.floor = rms < KR.floor ? KR.floor * .9 + rms * .1 : KR.floor * .999 + rms * .001;
+  if (i !== KR.line) { if (KR.line >= 0 && KR.fr > 10 && LY.lines[KR.line] && LY.lines[KR.line].text) { KR.total++; if (KR.vo / KR.fr >= .3) KR.hits++; karBar(); } KR.line = i; KR.fr = 0; KR.vo = 0; }
+  if (i >= 0) { KR.fr++; if (rms > Math.max(.012, KR.floor * 2.5)) KR.vo++; }
+}
+
+/* ===== Удобство: статистика, итоги года, подборки по настроению, «продолжить», быстрые действия ===== */
+const ST = (() => { try { const o = JSON.parse(localStorage.getItem('lt_stats') || 'null'); if (o && o.v === 1) return o; } catch (e) {} return { v: 1, days: {}, y: {} }; })();
+let stDirty = false, stLast = Date.now(), stSyncAt = 0;
+const yearKey = () => String(new Date().getFullYear());
+const yb = y => ST.y[y] || (ST.y[y] = { tr: {}, ar: {}, sr: {} });
+function stAdd(t, sec) {
+  const day = todayKey(); ST.days[day] = (ST.days[day] || 0) + sec; const B = yb(yearKey()), d = DT(t), k = t.src + ':' + (t.ref || d.title);
+  const e = B.tr[k] || (B.tr[k] = { t: String(d.title || '').slice(0, 120), a: String(d.artist || '').slice(0, 80), s: t.src, r: t.src === 'file' ? '' : String(t.ref || '').slice(0, 300), u: t.url ? String(t.url).slice(0, 400) : '', sec: 0, n: 0 });
+  e.sec += sec; if (d.artist) B.ar[d.artist] = (B.ar[d.artist] || 0) + sec; B.sr[t.src] = (B.sr[t.src] || 0) + sec; stDirty = true;
+}
+function stPlay(t) { const B = yb(yearKey()), d = DT(t), k = t.src + ':' + (t.ref || d.title); stAdd(t, 0); B.tr[k].n++; }
+function stSave() { if (!stDirty) return; stDirty = false; try { // храним не больше 300 песен за год, чтобы не раздувать память
+    for (const y of Object.keys(ST.y)) { const tr = ST.y[y].tr, ks = Object.keys(tr); if (ks.length > 300) ks.sort((a, b) => tr[b].sec - tr[a].sec).slice(300).forEach(k => delete tr[k]); }
+    localStorage.setItem('lt_stats', JSON.stringify(ST)); } catch (e) {} }
+function stMerge(o) { if (!o || o.v !== 1) return; for (const [d, s] of Object.entries(o.days || {})) ST.days[d] = Math.max(ST.days[d] || 0, s);
+  for (const [y, B] of Object.entries(o.y || {})) { const M = yb(y); for (const [k, e] of Object.entries(B.tr || {})) { const m = M.tr[k]; if (!m || m.sec < e.sec) M.tr[k] = e; }
+    for (const g of ['ar', 'sr']) for (const [k, s] of Object.entries(B[g] || {})) M[g][k] = Math.max(M[g][k] || 0, s); } stDirty = true; stSave(); }
+async function stSync(pull) {
+  const db = fs(), uid = myUid(); if (!db || !uid || SET.stsync === false) return;
+  try { const ref = db.doc('ltstats/' + uid); if (pull) { const x = await ref.get(); if (x.exists) stMerge(x.data().st ? JSON.parse(x.data().st) : null); }
+    stSave(); const txt = JSON.stringify(ST); if (txt.length < 700000) await ref.set({ st: txt, at: Date.now() }); stSyncAt = Date.now(); } catch (e) { console.warn('stats sync', e); }
+}
+// один общий таймер: статистика, награда за день, статус в Leopulse, «продолжить»
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(5, (now - stLast) / 1000); stLast = now;
+  if (PL.t && !E.paused() && subOk() || PL.t && !E.paused() && roomGuestOk()) {
+    stAdd(PL.t, dt); if ((ST.days[todayKey()] || 0) >= 900) claimDay();
+    if (E.time() > 10) lisWrite(false);
+    if (PL.t.src !== 'file' || PL.t.id) try { localStorage.setItem('lt_last', JSON.stringify({ t: { ...trackMin(PL.t), id: PL.t.id, local: PL.t.local, inLib: PL.t.inLib }, pos: E.time(), at: now })); } catch (e) {}
+  }
+  if (now % 15000 < 1100) stSave(); if (LP.user && SET.stsync !== false && stSyncAt && now - stSyncAt > 5 * 60e3) stSync(false);
+}, 1000);
+const hm = s => { s = Math.round(s / 60); const h = Math.floor(s / 60), m = s % 60; return h ? h + ' ч ' + m + ' мин' : m + ' мин'; };
+function streaks() { const days = Object.keys(ST.days).filter(d => ST.days[d] >= 60).sort(); let best = 0, run = 0, prev = null;
+  for (const d of days) { const t = Date.parse(d + 'T12:00:00'); run = prev && t - prev < 1.5 * 864e5 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
+  let cur = 0; for (let k = 0; ; k++) { const dd = new Date(Date.now() - k * 864e5), key = dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0'); if ((ST.days[key] || 0) >= 60) cur++; else if (k > 0) break; else continue; }
+  return { best, cur, active: days.length };
+}
+function yearTotals(y) { const B = ST.y[y] || { tr: {}, ar: {}, sr: {} }, tot = Object.entries(ST.days).filter(([d]) => d.startsWith(y)).reduce((a, [, s]) => a + s, 0);
+  const tr = Object.values(B.tr).sort((a, b) => b.sec - a.sec), ar = Object.entries(B.ar).sort((a, b) => b[1] - a[1]), sr = Object.entries(B.sr).sort((a, b) => b[1] - a[1]); return { tot, tr, ar, sr }; }
+function myMusic() {
+  const y = yearKey(), T = yearTotals(y), S2 = streaks(), mx = Math.max(1, ...Array.from({ length: 14 }, (_, k) => ST.days[dayKeyAgo(13 - k)] || 0));
+  const bars = Array.from({ length: 14 }, (_, k) => { const key = dayKeyAgo(13 - k), s = ST.days[key] || 0; return `<div class="sbar"><span>${key.slice(8)}.${key.slice(5, 7)}</span><i><b style="width:${(s / mx * 100).toFixed(1)}%"></b></i><span>${s >= 60 ? Math.round(s / 60) + ' м' : ''}</span></div>`; }).join('');
+  const smax = Math.max(1, ...T.sr.map(x => x[1]));
+  dialog('Моя музыка', `<div class="mbig"><b>${hm(T.tot)}</b><span>музыки в ${y} году</span></div>
+    <div class="mrow"><div><b>${S2.cur}</b><span>${plural(S2.cur, 'день', 'дня', 'дней')} подряд сейчас</span></div><div><b>${S2.best}</b><span>лучшая серия</span></div><div><b>${S2.active}</b><span>${plural(S2.active, 'день', 'дня', 'дней')} с музыкой</span></div></div>
+    <div class="sec">Последние 2 недели</div>${bars}
+    <div class="sec">Любимые песни</div>${T.tr.slice(0, 5).map((e, i) => `<button class="row" data-a="pl:${i}"><span class="mnum">${i + 1}</span><span class="meta"><span class="t1">${esc(e.t)}</span><span class="t2">${esc(e.a)} · ${hm(e.sec)} · ${e.n} ${plural(e.n, 'раз', 'раза', 'раз')}</span></span></button>`).join('') || '<div class="hint">Пока пусто — включите что-нибудь</div>'}
+    <div class="sec">Исполнители</div>${T.ar.slice(0, 5).map(([n, s], i) => `<div class="row"><span class="mnum">${i + 1}</span><span class="meta"><span class="t1">${esc(n)}</span><span class="t2">${hm(s)}</span></span></div>`).join('') || '<div class="hint">Пока пусто</div>'}
+    <div class="sec">Откуда музыка</div>${T.sr.map(([k, s]) => `<div class="sbar"><span style="width:7em">${esc(SRC[k] || k)}</span><i><b style="width:${(s / smax * 100).toFixed(1)}%"></b></i><span>${hm(s)}</span></div>`).join('') || '<div class="hint">Пока пусто</div>'}
+    <button class="btn pri" data-a="story" style="width:100%;margin-top:14px">Итоги ${y} года</button>`, a => {
+    if (a == null) return true; if (a === 'story') { setTimeout(storyOpen, 50); return true; }
+    if (a.startsWith('pl:')) { const e = T.tr[+a.slice(3)]; if (e) playList([fromPayload({ s: e.s, r: e.r, u: e.u, t: e.t, a: e.a })], 0); return true; } });
+}
+const dayKeyAgo = k => { const d = new Date(Date.now() - k * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+/* итоги года — листаемые карточки */
+const STORY = { i: 0, tm: 0, slides: [] };
+function storyOpen() {
+  const y = yearKey(), T = yearTotals(y), S2 = streaks(); if (T.tot < 60) return toast('Пока мало музыки для итогов — послушайте ещё');
+  const top = T.tr[0], art = T.ar[0];
+  STORY.slides = [
+    ['#ff5b3a', '#7a1d0e', `<small>Leotune · итоги</small><h2>Твой ${y}<br>в музыке</h2><b class="sbig">${Math.round(T.tot / 60).toLocaleString('ru-RU')}</b><p>минут музыки</p>`],
+    ['#3aa8ff', '#10284a', art ? `<small>Больше всего ты слушал</small><h2>${esc(art[0])}</h2><p>${hm(art[1])} вместе</p>` : `<h2>Много разной музыки</h2>`],
+    ['#3ecf8e', '#0e3b2a', top ? `<small>Песня года</small><h2>${esc(top.t)}</h2><p>${esc(top.a)}</p><b class="sbig">${top.n}</b><p>${plural(top.n, 'раз', 'раза', 'раз')} включал</p>` : ''],
+    ['#ffc23a', '#6b3a08', `<small>Твой топ-5</small><ol>${T.tr.slice(0, 5).map(e => `<li><b>${esc(e.t)}</b><span>${esc(e.a)}</span></li>`).join('')}</ol>`],
+    ['#b46bff', '#2d1250', `<small>Без пропусков</small><b class="sbig">${S2.best}</b><p>${plural(S2.best, 'день', 'дня', 'дней')} подряд — лучшая серия</p><p>Музыка была в ${S2.active} ${plural(S2.active, 'дне', 'днях', 'днях')} года</p>`],
+    ['#ff5b3a', '#2a0f0a', `<h2>Спасибо, что слушал!</h2><p>Поделись итогами с друзьями</p><button class="btn" data-sy="share" style="background:#fff;color:#c2321b">Поделиться</button>`],
+  ].filter(s => s[2]);
+  STORY.i = 0; $('story').hidden = false; storyShow();
+}
+function storyShow() {
+  clearTimeout(STORY.tm); const [c1, c2, h] = STORY.slides[STORY.i], el = $('story');
+  el.style.background = `linear-gradient(160deg,${c1},${c2})`;
+  $('sbars').innerHTML = STORY.slides.map((_, k) => `<i><b style="width:${k < STORY.i ? 100 : 0}%"${k === STORY.i ? ' class="run"' : ''}></b></i>`).join('');
+  $('sbody').innerHTML = h; if (!RM()) $('sbody').animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 350 });
+  if (STORY.i < STORY.slides.length - 1) STORY.tm = setTimeout(() => storyGo(1), 5200);
+}
+function storyGo(d) { STORY.i += d; if (STORY.i < 0) STORY.i = 0; if (STORY.i >= STORY.slides.length) return storyClose(); storyShow(); }
+function storyClose() { clearTimeout(STORY.tm); $('story').hidden = true; }
+async function storyShare() {
+  const y = yearKey(), T = yearTotals(y), S2 = streaks(), c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d');
+  try { await document.fonts.load('800 80px Manrope'); } catch (e) {}
+  const g = x.createLinearGradient(0, 0, 1080, 1920); g.addColorStop(0, '#ff5b3a'); g.addColorStop(1, '#2a0f0a'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  x.fillStyle = '#fff'; x.textBaseline = 'top'; x.font = '700 40px Manrope, system-ui'; x.fillText('Leotune · итоги ' + y, 90, 110);
+  x.font = '800 200px Manrope, system-ui'; x.fillText(Math.round(T.tot / 60).toLocaleString('ru-RU'), 90, 260); x.font = '600 48px Manrope, system-ui'; x.fillText('минут музыки', 90, 480);
+  x.font = '700 38px Manrope, system-ui'; x.globalAlpha = .75; x.fillText('Топ-5 песен', 90, 640); x.globalAlpha = 1;
+  T.tr.slice(0, 5).forEach((e, i) => { x.font = '800 52px Manrope, system-ui'; x.fillText(trunc(x, (i + 1) + '. ' + e.t, 900), 90, 720 + i * 150); x.globalAlpha = .7; x.font = '600 36px Manrope, system-ui'; x.fillText(trunc(x, e.a, 860), 140, 785 + i * 150); x.globalAlpha = 1; });
+  if (T.ar[0]) { x.font = '700 38px Manrope, system-ui'; x.globalAlpha = .75; x.fillText('Исполнитель года', 90, 1520); x.globalAlpha = 1; x.font = '800 60px Manrope, system-ui'; x.fillText(trunc(x, T.ar[0][0], 900), 90, 1575); }
+  x.font = '700 38px Manrope, system-ui'; x.globalAlpha = .75; x.fillText('Лучшая серия: ' + S2.best + ' ' + plural(S2.best, 'день', 'дня', 'дней') + ' подряд', 90, 1730); x.globalAlpha = 1;
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), f = new File([blob], 'leotune-itogi-' + y + '.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: 'Мои итоги года в Leotune' }); } catch (e) {} return; }
+  const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Картинка сохранена');
+}
+
+/* --- подборки по настроению --- */
+const MOODS = ['Грустное', 'Для тренировки', 'В дорогу', 'Ночное', 'Весёлое', 'Чтобы сосредоточиться', 'Романтика', 'Хиты 2000-х'];
+const moodHTML = () => `<div class="sec" style="text-align:center">Или подберу по настроению</div><div class="moods">${MOODS.map(m => `<button class="chip" data-mood="${esc(m)}">${esc(m)}</button>`).join('')}<button class="chip hot" data-mood="*">✨ По описанию</button></div>`;
+async function doMood(q) {
+  if (q === '*') { q = $('q').value.trim(); if (!q) { $('q').focus(); return toast('Опишите в поиске, что хочется услышать, и нажмите ✨ ещё раз', 4000); } }
+  const tok = ++sTok; REC = null; SERR = []; $('sres').innerHTML = orbHTML(); orbStart(); const tt = $('orbt'); if (tt) tt.textContent = 'Подбираю: ' + q + '…';
+  try { const j = await jfetch(W() + '/mmood', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }) }); if (tok !== sTok) return;
+    SRES = (j.items || []).map(x => ({ src: 'q', ref: x.artist + ' — ' + x.title, title: x.title, artist: x.artist, art: '', dur: 0 })); HI = 0; SQ = q; LASTDL = false;
+    if (!SRES.length) throw new Error('пусто');
+    orbMerge(() => { if (tok === sTok) { renderSres(true); toast('Подборка «' + q + '» — нажмите «Слушать», дальше заиграет по очереди', 3500); } });
+    moodEnrich(SRES.slice(), tok);
+  } catch (e) { orbFail(() => { $('sres').innerHTML = `<div class="empty"><b>Не получилось подобрать</b>${esc(e.message)}</div>${moodHTML()}`; }); }
+}
+async function moodEnrich(list, tok) { // подтягиваем обложки и длительность из Deezer
+  for (const t of list) { if (tok !== sTok) return; try { const a = await S.dz(t.artist + ' ' + t.title); const m = a[0]; if (m) { t.art = t.art || m.art; t.dur = t.dur || m.full || 0; t.dzm = m; } } catch (e) { return; }
+    if (tok === sTok && !$('v-search').hidden) renderSres(); }
+}
+async function resolveQ(t) { // песня из подборки или присланная без источника: находим, где её сыграть
+  const q = (t.artist ? t.artist + ' ' : '') + t.title; let f = null;
+  try { const a = await S.yt(q); f = a[0]; } catch (e) {}
+  if (!f) try { const a = await S.audius(q); f = a.find(x => norm(x.title).join(' ').includes(norm(t.title).join(' '))) || null; } catch (e) {}
+  if (!f) { if (t.dzm) f = t.dzm; else try { f = (await S.dz(q))[0]; } catch (e) {} }
+  if (!f) return false; const keep = { title: t.title, artist: t.artist }; Object.assign(t, f, keep, { art: t.art || f.art }); if (f.src === 'yt') { t.title = keep.title; t.artist = keep.artist; } return true;
+}
+
+/* --- продолжить с того же места и быстрые действия с иконки --- */
+function resumeRestore(play) {
+  let L = null; try { L = JSON.parse(localStorage.getItem('lt_last') || 'null'); } catch (e) {}
+  if (!L || !L.t || PL.t) return false; const t = (L.t.id && LIB.find(x => x.id === L.t.id)) || L.t;
+  PL.q = [t]; PL.i = 0; PL.t = t; PL.pend = Math.max(0, (L.pos || 0) - 2); uiTrack(); setArt(t);
+  if (play) E.play(); return true;
+}
+function hashRoute() {
+  const h = location.hash || ''; if (!h) return; let m;
+  const clear = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
+  if (h === '#rec') { clear(); setTimeout(recognizeMic, 400); }
+  else if (h === '#offline') { clear(); LF = 'dl'; show('lib'); }
+  else if (h === '#resume') { clear(); if (!resumeRestore(true)) toast('Нечего продолжать'); }
+  else if (h === '#together') { clear(); show('room'); }
+  else if ((m = /^#play=([A-Za-z0-9_\-]+)$/.exec(h))) { clear(); const o = lpDec(m[1]); if (!o) return; SRES = [fromPayload(o)]; HI = 0; SQ = o.t || ''; REC = null; show('search'); renderSres(true); toast('Вам прислали песню — нажмите «Слушать»', 3500); }
+  else if ((m = /^#room=([A-Za-z0-9_\-]+)$/.exec(h))) { clear(); const o = lpDec(m[1]); if (o && o.id) roomJoinId(o.id); }
+}
+
+/* ===== Запуск после загрузки всех частей ===== */
+{ const s = $('sres'); if (s && !SRES.length) s.insertAdjacentHTML('beforeend', moodHTML()); }
 ltInit();
 
 </script>

@@ -16,6 +16,56 @@
  "theme_color": "#0f0f12",
  "description": "Музыка, тексты в такт и умный буст громкости",
  "orientation": "portrait",
+ "shortcuts": [
+  {
+   "name": "Узнать песню",
+   "short_name": "Узнать",
+   "url": "./#rec",
+   "icons": [
+    {
+     "src": "sc-rec.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Без интернета",
+   "short_name": "Офлайн",
+   "url": "./#offline",
+   "icons": [
+    {
+     "src": "sc-off.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Продолжить",
+   "short_name": "Продолжить",
+   "url": "./#resume",
+   "icons": [
+    {
+     "src": "sc-play.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Слушать вместе",
+   "short_name": "Вместе",
+   "url": "./#together",
+   "icons": [
+    {
+     "src": "sc-room.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  }
+ ],
  "icons": [
   {
    "src": "icon-192.png",
